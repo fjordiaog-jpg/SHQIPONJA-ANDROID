@@ -1505,7 +1505,7 @@ class MainActivity : Activity() {
                     val quotedText = doc.getString("replyText")
                     if (!quotedText.isNullOrBlank()) {
                         val quote = TextView(this).apply {
-                            text = "↪ $quotedText"
+                            this.text = "↪ $quotedText"
                             textSize = 12f
                             setTextColor(secondaryText)
                             setPadding(0, dp(3), 0, 0)
