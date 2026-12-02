@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private val PICK_CHAT_IMAGE = 1002
     private val TAKE_CHAT_PHOTO = 1003
     private val PICK_STATUS_MEDIA = 1004
+    private val PICK_CHAT_DOCUMENT = 1005
 
     private lateinit var auth: FirebaseAuth
     private lateinit var db: FirebaseFirestore
@@ -1895,12 +1896,12 @@ class MainActivity : Activity() {
                             }
                             bubble.addView(playBtn)
                         }
-                        "image", "video" -> {
+                        "image", "video", "document" -> {
                             val mediaLabel = TextView(this).apply {
-                                this.text = if (type == "video") {
-                                    "🎬 Video e dërguar (Kliko për ta hapur)"
-                                } else {
-                                    "🖼️ Foto e dërguar (Kliko për ta hapur)"
+                                this.text = when (type) {
+                                    "video" -> "🎬 Video e dërguar (Kliko për ta hapur)"
+                                    "document" -> "📄 ${doc.getString("fileName") ?: "Dokument"} (Kliko për ta hapur)"
+                                    else -> "🖼️ Foto e dërguar (Kliko për ta hapur)"
                                 }
                                 textSize = 15f
                                 setTextColor(waTealGreen)
@@ -1908,7 +1909,7 @@ class MainActivity : Activity() {
                                 setOnClickListener {
                                     if (mediaUrl.isNotBlank()) {
                                         val mime = doc.getString("mimeType")
-                                            ?: if (type == "video") "video/*" else "image/*"
+                                            ?: when (type) { "video" -> "video/*"; "document" -> "*/*"; else -> "image/*" }
                                         try {
                                             startActivity(Intent(Intent.ACTION_VIEW).apply {
                                                 setDataAndType(Uri.parse(mediaUrl), mime)
@@ -2037,15 +2038,26 @@ class MainActivity : Activity() {
         val attachBtn = TextView(this).apply {
             text = "📎"
             textSize = 20f
+            contentDescription = "Bashkëngjit skedar"
             setPadding(dp(8), dp(6), dp(6), dp(6))
             setOnClickListener {
-                pendingUploadChatId = chatId
-                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                    type = "*/*"
-                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                }
-                startActivityForResult(Intent.createChooser(intent, "Zgjidh foto ose video"), PICK_CHAT_IMAGE)
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Bashkëngjit")
+                    .setItems(arrayOf("Foto ose video", "Dokument / skedar")) { _, which ->
+                        pendingUploadChatId = chatId
+                        try {
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                                if (which == 0) putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                            }
+                            startActivityForResult(intent, if (which == 0) PICK_CHAT_IMAGE else PICK_CHAT_DOCUMENT)
+                        } catch (error: Throwable) {
+                            toast("Nuk u hap zgjedhësi i skedarëve: ${error.localizedMessage}")
+                        }
+                    }
+                    .setNegativeButton("ANULO", null)
+                    .show()
             }
         }
 
@@ -2375,6 +2387,42 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun uploadChatDocument(uri: Uri, chatId: String) {
+        val currentUid = auth.currentUser?.uid ?: return
+        val mimeType = contentResolver.getType(uri) ?: "application/octet-stream"
+        val displayName = try {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        } catch (_: Throwable) { null } ?: "Dokument"
+        val safeName = displayName.substringAfterLast('/').take(120)
+        val ref = storage.reference.child("chat_documents/${UUID.randomUUID()}")
+        toast("Po ngarkohet dokumenti...")
+        ref.putFile(uri)
+            .addOnSuccessListener {
+                ref.downloadUrl.addOnSuccessListener { downloadUri ->
+                    val msgData = hashMapOf<String, Any>(
+                        "senderId" to currentUid,
+                        "text" to "📄 $safeName",
+                        "type" to "document",
+                        "fileName" to safeName,
+                        "mimeType" to mimeType,
+                        "mediaUrl" to downloadUri.toString(),
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                    db.collection("chats").document(chatId).collection("messages").add(msgData)
+                        .addOnSuccessListener {
+                            db.collection("chats").document(chatId).update(
+                                mapOf("lastMessage" to "📄 $safeName", "createdAt" to FieldValue.serverTimestamp())
+                            )
+                            toast("Dokumenti u dërgua.")
+                        }
+                        .addOnFailureListener { error -> toast("Dokumenti u ngarkua, por mesazhi nuk u ruajt: ${error.localizedMessage}") }
+                }
+            }
+            .addOnFailureListener { error -> toast("Dërgimi i dokumentit dështoi: ${error.localizedMessage}") }
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) return
@@ -2415,6 +2463,9 @@ class MainActivity : Activity() {
         } else if (requestCode == PICK_CHAT_IMAGE) {
             val chatId = pendingUploadChatId ?: return
             uploadChatImage(uri, chatId)
+        } else if (requestCode == PICK_CHAT_DOCUMENT) {
+            val chatId = pendingUploadChatId ?: return
+            uploadChatDocument(uri, chatId)
         }
     }
 
