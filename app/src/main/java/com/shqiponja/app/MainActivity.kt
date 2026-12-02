@@ -430,12 +430,20 @@ class MainActivity : Activity() {
         button.setInvitees(
             listOf(ZegoUIKitUser(toZegoUserId(otherUserId), otherUsername))
         )
-        button.text = if (video) "📹" else "📞"
-        button.textSize = 18f
+        button.text = if (video) "▣" else "☎"
+        button.textSize = if (video) 21f else 22f
         button.setTextColor(Color.WHITE)
         button.gravity = Gravity.CENTER
-        button.setPadding(dp(8), dp(6), dp(8), dp(6))
-        button.setBackgroundColor(Color.TRANSPARENT)
+        button.setPadding(dp(7), dp(7), dp(7), dp(7))
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.argb(28, 255, 255, 255))
+            setStroke(dp(1), Color.argb(45, 255, 255, 255))
+        }
+        button.layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            setMargins(dp(3), 0, dp(3), 0)
+        }
+        button.contentDescription = if (video) "Video-thirrje" else "Telefonatë zanore"
         return button
     }
 
@@ -1823,35 +1831,39 @@ class MainActivity : Activity() {
         topBar.addView(avatar)
         topBar.addView(titleCol)
 
+        val messageSearchAction: () -> Unit = {
+            val searchInput = EditText(this@MainActivity).apply { hint = "Kërko në këtë bisedë" }
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("Kërko mesazhe")
+                .setView(searchInput)
+                .setPositiveButton("KËRKO") { _, _ ->
+                    val term = searchInput.text.toString().trim()
+                    if (term.isNotEmpty()) {
+                        db.collection("chats").document(chatId).collection("messages")
+                            .get().addOnSuccessListener { result ->
+                                val matches = result.documents.filter {
+                                    (it.getString("text") ?: "").contains(term, ignoreCase = true)
+                                }
+                                if (matches.isEmpty()) toast("Nuk u gjet asnjë mesazh.")
+                                else {
+                                    val lines = matches.map { "• ${it.getString("text") ?: ""}" }.toTypedArray()
+                                    AlertDialog.Builder(this@MainActivity).setTitle("Rezultatet (${matches.size})")
+                                        .setItems(lines, null).setPositiveButton("MBYLL", null).show()
+                                }
+                            }.addOnFailureListener { toast("Kërkimi dështoi: ${it.message}") }
+                    }
+                }
+                .setNegativeButton("ANULO", null).show()
+        }
+
         val messageSearchBtn = TextView(this).apply {
             text = "⌕"
-            textSize = 25f
+            textSize = 24f
             setTextColor(Color.WHITE)
-            setPadding(dp(8), 0, dp(8), 0)
-            setOnClickListener {
-                val searchInput = EditText(this@MainActivity).apply { hint = "Kërko në këtë bisedë" }
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Kërko mesazhe")
-                    .setView(searchInput)
-                    .setPositiveButton("KËRKO") { _, _ ->
-                        val term = searchInput.text.toString().trim()
-                        if (term.isNotEmpty()) {
-                            db.collection("chats").document(chatId).collection("messages")
-                                .get().addOnSuccessListener { result ->
-                                    val matches = result.documents.filter {
-                                        (it.getString("text") ?: "").contains(term, ignoreCase = true)
-                                    }
-                                    if (matches.isEmpty()) toast("Nuk u gjet asnjë mesazh.")
-                                    else {
-                                        val lines = matches.map { "• ${it.getString("text") ?: ""}" }.toTypedArray()
-                                        AlertDialog.Builder(this@MainActivity).setTitle("Rezultatet (${matches.size})")
-                                            .setItems(lines, null).setPositiveButton("MBYLL", null).show()
-                                    }
-                                }.addOnFailureListener { toast("Kërkimi dështoi: ${it.message}") }
-                        }
-                    }
-                    .setNegativeButton("ANULO", null).show()
-            }
+            gravity = Gravity.CENTER
+            setPadding(dp(7), 0, dp(7), 0)
+            contentDescription = "Kërko në bisedë"
+            setOnClickListener { messageSearchAction() }
         }
         topBar.addView(messageSearchBtn)
 
@@ -1859,6 +1871,40 @@ class MainActivity : Activity() {
             topBar.addView(createCallButton(otherUserId, otherUsername, video = true))
             topBar.addView(createCallButton(otherUserId, otherUsername, video = false))
         }
+
+        val chatMoreBtn = TextView(this).apply {
+            text = "⋮"
+            textSize = 27f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(7), 0, dp(5), 0)
+            contentDescription = "Më shumë opsione"
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setItems(arrayOf("Kërko në bisedë", "Pastro bisedën", "Mbyll bisedën")) { _, which ->
+                        when (which) {
+                            0 -> messageSearchAction()
+                            1 -> AlertDialog.Builder(this@MainActivity)
+                                .setMessage("Të pastrohen mesazhet e kësaj bisede nga ekrani?")
+                                .setPositiveButton("PO") { _, _ ->
+                                    db.collection("chats").document(chatId).collection("messages")
+                                        .get().addOnSuccessListener { result ->
+                                            val batch = db.batch()
+                                            result.documents.forEach { batch.delete(it.reference) }
+                                            batch.commit().addOnSuccessListener { toast("Biseda u pastrua.") }
+                                                .addOnFailureListener { toast("Nuk u pastrua: ${it.message}") }
+                                        }.addOnFailureListener { toast("Gabim: ${it.message}") }
+                                }.setNegativeButton("ANULO", null).show()
+                            2 -> {
+                                messagesListener?.remove()
+                                isChatRoomOpen = false
+                                showHome()
+                            }
+                        }
+                    }.show()
+            }
+        }
+        topBar.addView(chatMoreBtn)
 
         root.addView(topBar)
 
@@ -2114,13 +2160,18 @@ class MainActivity : Activity() {
         }
 
         val attachBtn = TextView(this).apply {
-            text = "＋"
-            textSize = 27f
+            text = "📎"
+            textSize = 21f
             typeface = Typeface.DEFAULT
             setTextColor(secondaryText)
             gravity = Gravity.CENTER
-            contentDescription = "Bashkëngjit skedar"
+            contentDescription = "Bashkëngjit foto, video ose dokument"
             setPadding(dp(5), dp(2), dp(5), dp(2))
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(35, 120, 120, 120)),
+                GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(22).toFloat() },
+                null
+            )
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Bashkëngjit")
@@ -2175,8 +2226,13 @@ class MainActivity : Activity() {
             }
         }.apply {
             contentDescription = "Kamera"
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(42))
-            setPadding(dp(5), dp(5), dp(5), dp(5))
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(42))
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(35, 120, 120, 120)),
+                GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(20).toFloat() },
+                null
+            )
             setOnClickListener { openChatCamera(chatId) }
         }
         inputCard.addView(cameraBtn)
