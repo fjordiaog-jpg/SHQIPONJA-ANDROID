@@ -447,20 +447,17 @@ class MainActivity : Activity() {
             setBackgroundColor(pageBackground)
             setPadding(dp(24), dp(20), dp(24), dp(20))
         }
-
         val scroll = ScrollView(this).apply { isFillViewport = true }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-
         val logo = TextView(this).apply {
             text = "🦅"
             textSize = 68f
             gravity = Gravity.CENTER
         }
         content.addView(logo)
-
         val title = TextView(this).apply {
             text = "Chat Shqiponja"
             textSize = 28f
@@ -469,26 +466,24 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         content.addView(title)
-
         val subtitle = TextView(this).apply {
-            text = "Mesazhe falas, thirrje video dhe audio të sigurta"
+            text = "Mesazhe, foto, video dhe telefonata"
             textSize = 14f
             setTextColor(secondaryText)
             gravity = Gravity.CENTER
-            setPadding(0, dp(6), 0, dp(24))
+            setPadding(0, dp(6), 0, dp(22))
         }
         content.addView(subtitle)
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(24), dp(20), dp(20))
+            setPadding(dp(20), dp(22), dp(20), dp(20))
             background = GradientDrawable().apply {
                 setColor(cardBackground)
                 cornerRadius = dp(18).toFloat()
             }
             elevation = dp(4).toFloat()
         }
-
         fun makeInput(hintText: String, type: Int): EditText {
             val input = EditText(this).apply {
                 hint = hintText
@@ -497,55 +492,84 @@ class MainActivity : Activity() {
                 setHintTextColor(secondaryText)
                 inputType = type
                 setSingleLine(true)
-                setPadding(dp(16), dp(14), dp(16), dp(14))
+                setPadding(dp(16), dp(13), dp(16), dp(13))
                 background = GradientDrawable().apply {
                     setColor(pageBackground)
                     cornerRadius = dp(12).toFloat()
                     setStroke(dp(1), Color.rgb(200, 205, 210))
                 }
             }
-            val params = LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins(0, dp(6), 0, dp(12))
-            }
-            card.addView(input, params)
+            card.addView(input, LinearLayout.LayoutParams(-1, -2).apply {
+                setMargins(0, dp(5), 0, dp(10))
+            })
             return input
         }
+        fun makeButton(label: String, color: Int): Button {
+            return Button(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(Color.WHITE)
+                typeface = Typeface.DEFAULT_BOLD
+                isAllCaps = false
+                background = GradientDrawable().apply {
+                    setColor(color)
+                    cornerRadius = dp(24).toFloat()
+                }
+                card.addView(this, LinearLayout.LayoutParams(-1, dp(49)).apply {
+                    setMargins(0, dp(6), 0, dp(5))
+                })
+            }
+        }
 
+        val phoneHeading = TextView(this).apply {
+            text = "HYR OSE REGJISTROHU ME NUMËR TELEFONI"
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(waTealGreen)
+            setPadding(0, 0, 0, dp(8))
+        }
+        card.addView(phoneHeading)
+        val phoneInput = makeInput(
+            "Numri, p.sh. +355 69 123 4567",
+            InputType.TYPE_CLASS_PHONE
+        )
+        val usernameInput = makeInput(
+            "Emri yt (vetëm për llogari të re)",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+        )
+        val smsButton = makeButton("VAZHDO ME SMS", waTealGreen)
+        smsButton.setOnClickListener {
+            val phone = phoneInput.text.toString().trim().replace(" ", "").replace("-", "")
+            if (!phone.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
+                phoneInput.error = "Shkruaj numrin me prefiks ndërkombëtar, p.sh. +355..."
+                return@setOnClickListener
+            }
+            startPhoneSignIn(phone, usernameInput.text.toString().trim())
+        }
+
+        val separator = TextView(this).apply {
+            text = "— OSE HYR ME EMAIL —"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(secondaryText)
+            setPadding(0, dp(18), 0, dp(8))
+        }
+        card.addView(separator)
         val emailInput = makeInput(
             "Adresa e emailit",
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         )
         val passwordInput = makeInput(
-            "Fjalëkalimi",
+            "Fjalëkalimi (të paktën 6 karaktere)",
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         )
-
-        fun makeButton(text: String, bgColor: Int, txtColor: Int): Button {
-            val button = Button(this).apply {
-                this.text = text
-                textSize = 15f
-                setTextColor(txtColor)
-                typeface = Typeface.DEFAULT_BOLD
-                isAllCaps = false
-                background = GradientDrawable().apply {
-                    setColor(bgColor)
-                    cornerRadius = dp(24).toFloat()
-                }
-            }
-            val params = LinearLayout.LayoutParams(-1, dp(50)).apply {
-                setMargins(0, dp(8), 0, dp(6))
-            }
-            card.addView(button, params)
-            return button
-        }
-
-        val loginButton = makeButton("VAZHDO (HYR)", waTealGreen, Color.WHITE)
-        val registerButton = makeButton("KRIJO LLOGARI TË RE", waLightGreen, Color.WHITE)
-        val guestButton = makeButton("HYR SI VIZITOR", Color.rgb(110, 125, 135), Color.WHITE)
+        val loginButton = makeButton("HYR ME EMAIL", Color.rgb(75, 105, 120))
+        val registerButton = makeButton("KRIJO LLOGARI ME EMAIL", waLightGreen)
+        val guestButton = makeButton("HYR SI VIZITOR", Color.rgb(110, 125, 135))
 
         loginButton.setOnClickListener {
             val email = emailInput.text.toString().trim()
-            val pass = passwordInput.text.toString().trim()
+            val pass = passwordInput.text.toString()
             if (email.isEmpty() || pass.isEmpty()) {
                 toast("Shkruaj emailin dhe fjalëkalimin.")
                 return@setOnClickListener
@@ -555,14 +579,13 @@ class MainActivity : Activity() {
                     saveUserToFirestore(it.user?.uid ?: "", email)
                     showHome()
                 }
-                .addOnFailureListener { toast("Gabim: ${it.message}") }
+                .addOnFailureListener { toast("Hyrja dështoi: ${it.localizedMessage}") }
         }
-
         registerButton.setOnClickListener {
             val email = emailInput.text.toString().trim()
-            val pass = passwordInput.text.toString().trim()
+            val pass = passwordInput.text.toString()
             if (email.isEmpty() || pass.length < 6) {
-                toast("Shkruaj emailin dhe fjalëkalim me të paktën 6 shkronja.")
+                toast("Shkruaj email të vlefshëm dhe fjalëkalim me të paktën 6 karaktere.")
                 return@setOnClickListener
             }
             auth.createUserWithEmailAndPassword(email, pass)
@@ -570,9 +593,8 @@ class MainActivity : Activity() {
                     saveUserToFirestore(it.user?.uid ?: "", email)
                     showHome()
                 }
-                .addOnFailureListener { toast("Gabim regjistrimi: ${it.message}") }
+                .addOnFailureListener { toast("Regjistrimi dështoi: ${it.localizedMessage}") }
         }
-
         guestButton.setOnClickListener {
             auth.signInAnonymously()
                 .addOnSuccessListener {
@@ -580,13 +602,134 @@ class MainActivity : Activity() {
                     saveUserToFirestore(uid, "vizitor_${uid.take(5)}@shqiponja.app")
                     showHome()
                 }
-                .addOnFailureListener { toast("Gabim: ${it.message}") }
+                .addOnFailureListener { toast("Hyrja si vizitor dështoi: ${it.localizedMessage}") }
         }
 
         content.addView(card)
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
+    }
+
+    // Hyrja/regjistrimi kryesor me SMS. Firebase krijon llogari të re
+    // për numër të paregjistruar dhe rikthen të njëjtën llogari për numër ekzistues.
+    private fun startPhoneSignIn(phoneNumber: String, displayName: String) {
+        if (phoneVerificationInProgress) {
+            toast("Verifikimi SMS është në proces. Prit pak.")
+            return
+        }
+        phoneVerificationInProgress = true
+        toast("Po dërgohet kodi i verifikimit...")
+        val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+            override fun onVerificationCompleted(credential: PhoneAuthCredential) {
+                phoneVerificationInProgress = false
+                completePhoneSignIn(credential, phoneNumber, displayName)
+            }
+            override fun onVerificationFailed(error: com.google.firebase.FirebaseException) {
+                phoneVerificationInProgress = false
+                android.util.Log.e("SHQIPONJA_PHONE_AUTH", "Phone verification failed", error)
+                toast("SMS nuk u dërgua: ${error.localizedMessage ?: "Kontrollo numrin dhe Firebase."}")
+            }
+            override fun onCodeSent(
+                verificationId: String,
+                token: PhoneAuthProvider.ForceResendingToken
+            ) {
+                phoneVerificationInProgress = false
+                showPhoneSignInCodeDialog(verificationId, phoneNumber, displayName)
+            }
+        }
+        try {
+            val options = PhoneAuthOptions.newBuilder(auth)
+                .setPhoneNumber(phoneNumber)
+                .setTimeout(60L, TimeUnit.SECONDS)
+                .setActivity(this)
+                .setCallbacks(callbacks)
+                .build()
+            PhoneAuthProvider.verifyPhoneNumber(options)
+        } catch (error: Throwable) {
+            phoneVerificationInProgress = false
+            toast("Nuk u nis verifikimi SMS: ${error.localizedMessage}")
+        }
+    }
+
+    private fun showPhoneSignInCodeDialog(
+        verificationId: String,
+        phoneNumber: String,
+        displayName: String
+    ) {
+        val codeInput = EditText(this).apply {
+            hint = "Kodi 6-shifror"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Verifiko numrin")
+            .setMessage("Shkruaj kodin që të erdhi me SMS në $phoneNumber.")
+            .setView(codeInput)
+            .setNegativeButton("ANULO", null)
+            .setPositiveButton("VERIFIKO", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val code = codeInput.text.toString().trim()
+                if (!code.matches(Regex("^[0-9]{6}$"))) {
+                    codeInput.error = "Kodi duhet të ketë 6 shifra."
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                val credential = PhoneAuthProvider.getCredential(verificationId, code)
+                completePhoneSignIn(credential, phoneNumber, displayName)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun completePhoneSignIn(
+        credential: PhoneAuthCredential,
+        phoneNumber: String,
+        displayName: String
+    ) {
+        auth.signInWithCredential(credential)
+            .addOnSuccessListener { result ->
+                val user = result.user
+                if (user == null) {
+                    toast("Firebase nuk ktheu llogarinë pas verifikimit.")
+                    return@addOnSuccessListener
+                }
+                val userRef = db.collection("users").document(user.uid)
+                db.runTransaction { transaction ->
+                    val existing = transaction.get(userRef)
+                    val existingName = existing.getString("username")
+                    val chosenName = existingName?.takeIf { it.isNotBlank() }
+                        ?: displayName.takeIf { it.isNotBlank() }
+                        ?: "Përdorues ${phoneNumber.takeLast(4)}"
+                    val updates = hashMapOf<String, Any>(
+                        "uid" to user.uid,
+                        "phoneNumber" to (user.phoneNumber ?: phoneNumber),
+                        "username" to chosenName,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                    transaction.set(userRef, updates, com.google.firebase.firestore.SetOptions.merge())
+                    null
+                }.addOnSuccessListener {
+                    selectedHomeTab = "chats"
+                    showHome()
+                    toast("U fute me sukses në CHAT SHQIPONJA!")
+                }.addOnFailureListener { error ->
+                    toast("Hyrja u krye, por profili nuk u ruajt: ${error.localizedMessage}")
+                    showHome()
+                }
+            }
+            .addOnFailureListener { error ->
+                val message = when (error) {
+                    is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException ->
+                        "Kodi SMS është i pavlefshëm ose ka skaduar."
+                    is com.google.firebase.auth.FirebaseAuthUserCollisionException ->
+                        "Ky numër është i lidhur me një llogari tjetër."
+                    else -> "Hyrja me numër dështoi: ${error.localizedMessage}"
+                }
+                toast(message)
+            }
     }
 
     private fun saveUserToFirestore(uid: String, email: String) {
