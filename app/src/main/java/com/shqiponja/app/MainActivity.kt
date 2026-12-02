@@ -697,8 +697,7 @@ class MainActivity : Activity() {
                     return@addOnSuccessListener
                 }
                 val userRef = db.collection("users").document(user.uid)
-                db.runTransaction { transaction ->
-                    val existing = transaction.get(userRef)
+                userRef.get().addOnSuccessListener { existing ->
                     val existingName = existing.getString("username")
                     val chosenName = existingName?.takeIf { it.isNotBlank() }
                         ?: displayName.takeIf { it.isNotBlank() }
@@ -709,15 +708,18 @@ class MainActivity : Activity() {
                         "username" to chosenName,
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
-                    transaction.set(userRef, updates, com.google.firebase.firestore.SetOptions.merge())
-                    null
-                }.addOnSuccessListener {
-                    selectedHomeTab = "chats"
-                    showHome()
-                    toast("U fute me sukses në CHAT SHQIPONJA!")
+                    userRef.set(updates, com.google.firebase.firestore.SetOptions.merge())
+                        .addOnSuccessListener {
+                            selectedHomeTab = "chats"
+                            showHome()
+                            toast("U fute me sukses në CHAT SHQIPONJA!")
+                        }
+                        .addOnFailureListener { error ->
+                            toast("Hyrja u krye, por profili nuk u ruajt: ${error.localizedMessage}")
+                            showHome()
+                        }
                 }.addOnFailureListener { error ->
-                    toast("Hyrja u krye, por profili nuk u ruajt: ${error.localizedMessage}")
-                    showHome()
+                    toast("Nuk u lexua profili i llogarisë: ${error.localizedMessage}")
                 }
             }
             .addOnFailureListener { error ->
