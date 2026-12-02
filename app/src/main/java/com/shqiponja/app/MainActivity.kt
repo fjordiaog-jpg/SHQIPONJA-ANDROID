@@ -2456,7 +2456,8 @@ class MainActivity : Activity() {
         layout.addView(changePhotoHint)
 
         val emailTv = TextView(this).apply {
-            text = "Llogaria: ${user?.email ?: "Vizitor"}"
+            val accountLabel = user?.email ?: user?.phoneNumber ?: "Vizitor"
+            text = "Llogaria: $accountLabel"
             textSize = 17f
             setTextColor(primaryText)
             typeface = Typeface.DEFAULT_BOLD
@@ -2480,11 +2481,13 @@ class MainActivity : Activity() {
         layout.addView(phoneStatus)
 
         val linkPhoneButton = Button(this).apply {
-            text = if (user?.phoneNumber.isNullOrBlank()) "LIDH NUMRIN E TELEFONIT" else "PËRDITËSO NUMRIN E TELEFONIT"
+            val hasPhone = !user?.phoneNumber.isNullOrBlank()
+            text = if (hasPhone) "NUMRI U VERIFIKUA" else "LIDH NUMRIN E TELEFONIT"
             isAllCaps = false
+            isEnabled = !hasPhone
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply {
-                setColor(waTealGreen)
+                setColor(if (hasPhone) Color.rgb(110, 125, 135) else waTealGreen)
                 cornerRadius = dp(24).toFloat()
             }
             setOnClickListener { startPhoneLinkFlow() }
