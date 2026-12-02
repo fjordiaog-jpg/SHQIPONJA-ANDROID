@@ -1895,19 +1895,31 @@ class MainActivity : Activity() {
                             }
                             bubble.addView(playBtn)
                         }
-                        "image" -> {
-                            val imgLabel = TextView(this).apply {
-                                this.text = "🖼️ Foto e dërguar (Kliko për ta hapur)"
+                        "image", "video" -> {
+                            val mediaLabel = TextView(this).apply {
+                                this.text = if (type == "video") {
+                                    "🎬 Video e dërguar (Kliko për ta hapur)"
+                                } else {
+                                    "🖼️ Foto e dërguar (Kliko për ta hapur)"
+                                }
                                 textSize = 15f
                                 setTextColor(waTealGreen)
                                 typeface = Typeface.DEFAULT_BOLD
                                 setOnClickListener {
                                     if (mediaUrl.isNotBlank()) {
-                                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(mediaUrl)))
+                                        val mime = doc.getString("mimeType")
+                                            ?: if (type == "video") "video/*" else "image/*"
+                                        try {
+                                            startActivity(Intent(Intent.ACTION_VIEW).apply {
+                                                setDataAndType(Uri.parse(mediaUrl), mime)
+                                            })
+                                        } catch (_: Throwable) {
+                                            toast("Nuk u gjet aplikacion për hapjen e medias.")
+                                        }
                                     }
                                 }
                             }
-                            bubble.addView(imgLabel)
+                            bubble.addView(mediaLabel)
                         }
                         else -> {
                             val msgTv = TextView(this).apply {
