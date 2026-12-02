@@ -16,8 +16,8 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:icon="@drawable/ic_launcher_shqiponja"
+        android:roundIcon="@drawable/ic_launcher_shqiponja"
         android:label="CHAT SHQIPONJA"
         android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
 
