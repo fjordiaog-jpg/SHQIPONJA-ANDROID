@@ -791,7 +791,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             setPadding(dp(10), 0, dp(10), 0)
             setOnClickListener {
-                toast("Kërkimi i bisedave do të shtohet në hapin tjetër.")
+                showChatSearchDialog()
             }
         }
 
@@ -912,7 +912,7 @@ class MainActivity : Activity() {
                         showHome()
                     }
                     "updates" -> toast("Publikimi i statusit do të aktivizohet në hapin e statusit.")
-                    "communities" -> toast("Krijimi i komuniteteve do të shtohet në hapin e grupeve.")
+                    "communities" -> createGroupChat()
                     "calls" -> {
                         selectedHomeTab = "users"
                         showHome()
@@ -1084,7 +1084,7 @@ class MainActivity : Activity() {
                 setColor(waTealGreen)
             }
             setOnClickListener {
-                toast("Krijimi i komuniteteve dhe grupeve kërkon konfigurimin e strukturës së grupeve në Firestore.")
+                createGroupChat()
             }
         }
 
@@ -1095,6 +1095,158 @@ class MainActivity : Activity() {
             setMargins(0, dp(24), 0, 0)
         })
         container.addView(layout)
+    }
+
+    // Kërkim i shpejtë në listën e bisedave dhe mesazhin e fundit.
+    private fun showChatSearchDialog() {
+        val currentUid = auth.currentUser?.uid ?: return
+        val input = EditText(this).apply {
+            hint = "Emri i kontaktit ose mesazhi"
+            setSingleLine(true)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Kërko biseda")
+            .setView(input)
+            .setNegativeButton("MBYLL", null)
+            .setPositiveButton("KËRKO", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val term = input.text.toString().trim()
+                if (term.isBlank()) {
+                    input.error = "Shkruaj çfarë dëshiron të kërkosh."
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                db.collection("chats").whereArrayContains("participants", currentUid)
+                    .get().addOnSuccessListener { result ->
+                        val matches = result.documents.filter { doc ->
+                            val title = doc.getString("otherName_$currentUid")
+                                ?: doc.getString("title").orEmpty()
+                            val last = doc.getString("lastMessage").orEmpty()
+                            title.contains(term, true) || last.contains(term, true)
+                        }
+                        if (matches.isEmpty()) {
+                            toast("Nuk u gjet asnjë bisedë që përputhet.")
+                            return@addOnSuccessListener
+                        }
+                        val labels = matches.map { doc ->
+                            val title = doc.getString("otherName_$currentUid")
+                                ?: doc.getString("title") ?: "Bisedë"
+                            "$title — ${doc.getString("lastMessage") ?: ""}"
+                        }.toTypedArray()
+                        AlertDialog.Builder(this)
+                            .setTitle("Rezultatet")
+                            .setItems(labels) { _, index ->
+                                val doc = matches[index]
+                                val participants = doc.get("participants") as? List<*> ?: emptyList<Any>()
+                                val otherUid = participants.firstOrNull { it != currentUid }?.toString() ?: currentUid
+                                val title = doc.getString("otherName_$currentUid")
+                                    ?: doc.getString("title") ?: "Bisedë"
+                                openChatRoom(doc.id, otherUid, title)
+                            }
+                            .setNegativeButton("MBYLL", null)
+                            .show()
+                    }
+                    .addOnFailureListener { error ->
+                        toast("Kërkimi dështoi: ${error.localizedMessage}")
+                    }
+            }
+        }
+        dialog.show()
+    }
+
+    // Krijon bisedë grupi në të njëjtin koleksion chats që përdor lista ekzistuese.
+    private fun createGroupChat() {
+        val currentUid = auth.currentUser?.uid ?: return
+        db.collection("users").get()
+            .addOnSuccessListener { snapshot ->
+                val members = snapshot.documents.filter { (it.getString("uid") ?: it.id) != currentUid }
+                if (members.isEmpty()) {
+                    toast("Nuk ka ende përdorues të tjerë për grupin.")
+                    return@addOnSuccessListener
+                }
+                val names = members.map { doc ->
+                    doc.getString("username")
+                        ?: doc.getString("email")?.substringBefore("@")
+                        ?: doc.getString("phoneNumber")
+                        ?: "Përdorues"
+                }.toTypedArray()
+                val selected = BooleanArray(members.size)
+                val titleInput = EditText(this).apply {
+                    hint = "Emri i grupit"
+                    setSingleLine(true)
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                }
+                val selectionLayout = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(20), dp(8), dp(20), dp(4))
+                    addView(TextView(this@MainActivity).apply {
+                        text = "Zgjidh anëtarët dhe vendos emrin e grupit."
+                        setTextColor(primaryText)
+                    })
+                    addView(titleInput)
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Krijo grup")
+                    .setView(selectionLayout)
+                    .setMultiChoiceItems(names, selected) { _, which, checked ->
+                        selected[which] = checked
+                    }
+                    .setNegativeButton("ANULO", null)
+                    .setPositiveButton("KRIJO", null)
+                    .create().also { dialog ->
+                        dialog.setOnShowListener {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                                val chosen = members.indices.filter { selected[it] }
+                                val groupName = titleInput.text.toString().trim()
+                                if (groupName.isBlank()) {
+                                    titleInput.error = "Vendos emrin e grupit."
+                                    return@setOnClickListener
+                                }
+                                if (chosen.isEmpty()) {
+                                    toast("Zgjidh të paktën një anëtar.")
+                                    return@setOnClickListener
+                                }
+                                dialog.dismiss()
+                                val chosenDocs = chosen.map { members[it] }
+                                val participants = listOf(currentUid) +
+                                    chosenDocs.map { it.getString("uid") ?: it.id }
+                                val chatId = "group_${UUID.randomUUID()}"
+                                val data = hashMapOf<String, Any>(
+                                    "participants" to participants,
+                                    "title" to groupName,
+                                    "isGroup" to true,
+                                    "createdBy" to currentUid,
+                                    "createdAt" to FieldValue.serverTimestamp(),
+                                    "lastMessage" to "Grupi u krijua"
+                                )
+                                data["otherName_$currentUid"] = groupName
+                                chosenDocs.forEach { member ->
+                                    val uid = member.getString("uid") ?: member.id
+                                    data["otherName_$uid"] = groupName
+                                }
+                                db.collection("chats").document(chatId).set(data)
+                                    .addOnSuccessListener {
+                                        selectedHomeTab = "chats"
+                                        showHome()
+                                        val firstMember = chosenDocs.first()
+                                        val firstUid = firstMember.getString("uid") ?: firstMember.id
+                                        openChatRoom(chatId, firstUid, groupName)
+                                        toast("Grupi u krijua.")
+                                    }
+                                    .addOnFailureListener { error ->
+                                        toast("Grupi nuk u krijua: ${error.localizedMessage}")
+                                    }
+                            }
+                        }
+                        dialog.show()
+                    }
+            }
+            .addOnFailureListener { error ->
+                toast("Nuk u ngarkuan përdoruesit: ${error.localizedMessage}")
+            }
     }
 
     private fun showCallsPage(container: FrameLayout) {
