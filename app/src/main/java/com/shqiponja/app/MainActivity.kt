@@ -445,47 +445,94 @@ class MainActivity : Activity() {
     private fun showLogin() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
             setBackgroundColor(pageBackground)
-            setPadding(dp(24), dp(20), dp(24), dp(20))
         }
-        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(dp(18), dp(18), dp(18), dp(24))
+        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+
+        // Kreu i hyrjes: identiteti i SHQIPONJA-s me ngjyra smeraldi.
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
+            setPadding(dp(20), dp(25), dp(20), dp(24))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(7, 94, 84), Color.rgb(18, 140, 126), Color.rgb(0, 168, 132))
+            ).apply { cornerRadius = dp(26).toFloat() }
+            elevation = dp(4).toFloat()
         }
         val logo = TextView(this).apply {
             text = "🦅"
-            textSize = 68f
+            textSize = 62f
             gravity = Gravity.CENTER
+            setShadowLayer(dp(8).toFloat(), 0f, dp(3).toFloat(), Color.argb(90, 0, 0, 0))
         }
-        content.addView(logo)
         val title = TextView(this).apply {
-            text = "Chat Shqiponja"
-            textSize = 28f
-            setTextColor(waTealGreen)
-            typeface = Typeface.DEFAULT_BOLD
+            text = "CHAT SHQIPONJA"
+            textSize = 25f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            letterSpacing = 0.08f
             gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, dp(3))
         }
-        content.addView(title)
         val subtitle = TextView(this).apply {
-            text = "Mesazhe, foto, video dhe telefonata"
+            text = "Lidhu. Bisedo. Qëndro pranë."
             textSize = 14f
-            setTextColor(secondaryText)
+            setTextColor(Color.rgb(225, 255, 246))
             gravity = Gravity.CENTER
-            setPadding(0, dp(6), 0, dp(22))
         }
-        content.addView(subtitle)
+        hero.addView(logo)
+        hero.addView(title)
+        hero.addView(subtitle)
+        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(0, 0, 0, dp(20))
+        })
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(20))
+            setPadding(dp(20), dp(20), dp(20), dp(18))
             background = GradientDrawable().apply {
                 setColor(cardBackground)
-                cornerRadius = dp(18).toFloat()
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), if (isLightTheme) Color.rgb(228, 234, 231) else Color.rgb(55, 70, 76))
             }
-            elevation = dp(4).toFloat()
+            elevation = dp(3).toFloat()
         }
+
+        val welcome = TextView(this).apply {
+            text = "Mirë se erdhe!"
+            textSize = 22f
+            setTextColor(primaryText)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }
+        val instruction = TextView(this).apply {
+            text = "Hyr ose krijo llogarinë tënde për të filluar bisedat."
+            textSize = 13f
+            setTextColor(secondaryText)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, dp(18))
+        }
+        card.addView(welcome)
+        card.addView(instruction)
+
+        fun makeSectionLabel(value: String): TextView = TextView(this).apply {
+            text = value
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(waTealGreen)
+            letterSpacing = 0.04f
+            setPadding(0, dp(2), 0, dp(8))
+        }
+
         fun makeInput(hintText: String, type: Int): EditText {
             val input = EditText(this).apply {
                 hint = hintText
@@ -494,18 +541,19 @@ class MainActivity : Activity() {
                 setHintTextColor(secondaryText)
                 inputType = type
                 setSingleLine(true)
-                setPadding(dp(16), dp(13), dp(16), dp(13))
+                setPadding(dp(15), dp(12), dp(15), dp(12))
                 background = GradientDrawable().apply {
                     setColor(pageBackground)
-                    cornerRadius = dp(12).toFloat()
-                    setStroke(dp(1), Color.rgb(200, 205, 210))
+                    cornerRadius = dp(13).toFloat()
+                    setStroke(dp(1), if (isLightTheme) Color.rgb(210, 218, 214) else Color.rgb(70, 83, 89))
                 }
             }
-            card.addView(input, LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins(0, dp(5), 0, dp(10))
+            card.addView(input, LinearLayout.LayoutParams(-1, dp(52)).apply {
+                setMargins(0, 0, 0, dp(10))
             })
             return input
         }
+
         fun makeButton(label: String, color: Int): Button {
             return Button(this).apply {
                 text = label
@@ -513,33 +561,27 @@ class MainActivity : Activity() {
                 setTextColor(Color.WHITE)
                 typeface = Typeface.DEFAULT_BOLD
                 isAllCaps = false
+                stateListAnimator = null
                 background = GradientDrawable().apply {
                     setColor(color)
-                    cornerRadius = dp(24).toFloat()
+                    cornerRadius = dp(15).toFloat()
                 }
-                card.addView(this, LinearLayout.LayoutParams(-1, dp(49)).apply {
-                    setMargins(0, dp(6), 0, dp(5))
+                card.addView(this, LinearLayout.LayoutParams(-1, dp(50)).apply {
+                    setMargins(0, dp(4), 0, dp(5))
                 })
             }
         }
 
-        val phoneHeading = TextView(this).apply {
-            text = "HYR OSE REGJISTROHU ME NUMËR TELEFONI"
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(waTealGreen)
-            setPadding(0, 0, 0, dp(8))
-        }
-        card.addView(phoneHeading)
+        card.addView(makeSectionLabel("HYR OSE REGJISTROHU ME NUMËR TELEFONI"))
         val phoneInput = makeInput(
-            "Numri, p.sh. +355 69 123 4567",
+            "Numri i telefonit, p.sh. +355 69 123 4567",
             InputType.TYPE_CLASS_PHONE
         )
         val usernameInput = makeInput(
-            "Emri yt (vetëm për llogari të re)",
+            "Emri yt (për llogari të re)",
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME
         )
-        val smsButton = makeButton("VAZHDO ME SMS", waTealGreen)
+        val smsButton = makeButton("VAZHDO ME SMS  →", waTealGreen)
         smsButton.setOnClickListener {
             val phone = phoneInput.text.toString().trim().replace(" ", "").replace("-", "")
             if (!phone.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
@@ -550,13 +592,16 @@ class MainActivity : Activity() {
         }
 
         val separator = TextView(this).apply {
-            text = "— OSE HYR ME EMAIL —"
-            textSize = 12f
+            text = "OSE HYR ME EMAIL"
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.06f
             gravity = Gravity.CENTER
             setTextColor(secondaryText)
-            setPadding(0, dp(18), 0, dp(8))
+            setPadding(0, dp(16), 0, dp(12))
         }
         card.addView(separator)
+
         val emailInput = makeInput(
             "Adresa e emailit",
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
@@ -607,9 +652,17 @@ class MainActivity : Activity() {
                 .addOnFailureListener { toast("Hyrja si vizitor dështoi: ${it.localizedMessage}") }
         }
 
-        content.addView(card)
+        val footer = TextView(this).apply {
+            text = "Bisedat e tua, gjithmonë pranë teje."
+            textSize = 12f
+            setTextColor(secondaryText)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(16), 0, dp(2))
+        }
+        content.addView(card, LinearLayout.LayoutParams(-1, -2))
+        content.addView(footer, LinearLayout.LayoutParams(-1, -2))
         scroll.addView(content)
-        root.addView(scroll)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         setContentView(root)
     }
 
