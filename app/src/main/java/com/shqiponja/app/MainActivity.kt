@@ -2028,8 +2028,12 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(6), dp(6), dp(6))
             setOnClickListener {
                 pendingUploadChatId = chatId
-                val intent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
-                startActivityForResult(intent, PICK_CHAT_IMAGE)
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                }
+                startActivityForResult(Intent.createChooser(intent, "Zgjidh foto ose video"), PICK_CHAT_IMAGE)
             }
         }
 
@@ -2325,24 +2329,37 @@ class MainActivity : Activity() {
 
     private fun uploadChatImage(uri: Uri, chatId: String) {
         val currentUid = auth.currentUser?.uid ?: return
-        val ref = storage.reference.child("chat_images/${UUID.randomUUID()}.jpg")
+        val mimeType = contentResolver.getType(uri) ?: "image/jpeg"
+        if (!mimeType.startsWith("image/") && !mimeType.startsWith("video/")) {
+            toast("Mund të dërgosh vetëm foto ose video.")
+            return
+        }
+        val isVideo = mimeType.startsWith("video/")
+        val extension = when (mimeType.substringAfter("/", "").lowercase(Locale.ROOT)) {
+            "jpeg" -> "jpg"
+            "quicktime" -> "mov"
+            else -> mimeType.substringAfter("/", "jpg").substringBefore(";")
+        }
+        val label = if (isVideo) "🎬 Video" else "🖼️ Foto"
+        val ref = storage.reference.child("chat_media/${UUID.randomUUID()}.$extension")
         ref.putFile(uri).addOnSuccessListener {
             ref.downloadUrl.addOnSuccessListener { downloadUri ->
-                val msgData = hashMapOf(
+                val msgData = hashMapOf<String, Any>(
                     "senderId" to currentUid,
-                    "text" to "🖼️ Foto",
-                    "type" to "image",
+                    "text" to label,
+                    "type" to if (isVideo) "video" else "image",
+                    "mimeType" to mimeType,
                     "mediaUrl" to downloadUri.toString(),
                     "createdAt" to FieldValue.serverTimestamp()
                 )
                 db.collection("chats").document(chatId).collection("messages").add(msgData)
                 db.collection("chats").document(chatId).update(
-                    mapOf("lastMessage" to "🖼️ Foto", "createdAt" to FieldValue.serverTimestamp())
+                    mapOf("lastMessage" to label, "createdAt" to FieldValue.serverTimestamp())
                 )
-                toast("Fotoja u dërgua!")
+                toast(if (isVideo) "Videoja u dërgua!" else "Fotoja u dërgua!")
             }
         }.addOnFailureListener { error ->
-            toast("Gabim gjatë dërgimit të fotos: ${error.message}")
+            toast("Gabim gjatë dërgimit të medias: ${error.localizedMessage}")
         }
     }
 
