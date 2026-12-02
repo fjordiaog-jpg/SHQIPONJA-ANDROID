@@ -2044,10 +2044,13 @@ class MainActivity : Activity() {
         }
 
         val attachBtn = TextView(this).apply {
-            text = "📎"
-            textSize = 20f
+            text = "＋"
+            textSize = 27f
+            typeface = Typeface.DEFAULT
+            setTextColor(secondaryText)
+            gravity = Gravity.CENTER
             contentDescription = "Bashkëngjit skedar"
-            setPadding(dp(8), dp(6), dp(6), dp(6))
+            setPadding(dp(5), dp(2), dp(5), dp(2))
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("Bashkëngjit")
@@ -2109,7 +2112,7 @@ class MainActivity : Activity() {
         inputCard.addView(cameraBtn)
 
         val actionBtn = TextView(this).apply {
-            text = "🎤"
+            text = ""
             textSize = 20f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -2118,12 +2121,17 @@ class MainActivity : Activity() {
                 setColor(waTealGreen)
             }
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            setChatActionIcon(this, android.R.drawable.ic_btn_speak_now)
         }
 
         input.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                actionBtn.setText(if (s.isNullOrBlank()) "🎤" else "➤")
+                setChatActionIcon(
+                    actionBtn,
+                    if (s.isNullOrBlank()) android.R.drawable.ic_btn_speak_now
+                    else android.R.drawable.ic_menu_send
+                )
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
@@ -2177,6 +2185,17 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------
     // 9. REGJISTRIMI I ZËRIT (VOICE MESSAGES) DHE DËRGIMI I FOTOVE
     // ---------------------------------------------------------
+    private fun setChatActionIcon(button: TextView, iconResource: Int) {
+        try {
+            val icon = getDrawable(iconResource)?.mutate()
+            icon?.setTint(Color.WHITE)
+            button.text = ""
+            button.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null)
+        } catch (_: Throwable) {
+            button.text = if (iconResource == android.R.drawable.ic_menu_send) "➤" else "🎤"
+        }
+    }
+
     private fun toggleVoiceRecording(chatId: String, btn: TextView) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingVoiceChatId = chatId
@@ -2199,7 +2218,7 @@ class MainActivity : Activity() {
                     start()
                 }
                 isRecording = true
-                btn.setText("⏹")
+                setChatActionIcon(btn, android.R.drawable.ic_media_pause)
                 toast("Duke regjistruar zërin... Shtyp përsëri për ta dërguar.")
             } catch (e: Throwable) {
                 isRecording = false
@@ -2211,7 +2230,7 @@ class MainActivity : Activity() {
                 mediaRecorder?.release()
                 mediaRecorder = null
                 isRecording = false
-                btn.setText("🎤")
+                setChatActionIcon(btn, android.R.drawable.ic_btn_speak_now)
 
                 val file = recordingFile ?: return
                 val targetChat = recordingChatId ?: return
