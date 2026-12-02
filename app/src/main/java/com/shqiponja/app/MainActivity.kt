@@ -52,6 +52,8 @@ class MainActivity : Activity() {
     private val PICK_PROFILE_IMAGE = 1001
     private val PICK_CHAT_IMAGE = 1002
     private val TAKE_CHAT_PHOTO = 1003
+    private val PICK_STATUS_MEDIA = 1004
+    private val PICK_CHAT_DOCUMENT = 1005
 
     private lateinit var auth: FirebaseAuth
     private lateinit var db: FirebaseFirestore
@@ -428,12 +430,20 @@ class MainActivity : Activity() {
         button.setInvitees(
             listOf(ZegoUIKitUser(toZegoUserId(otherUserId), otherUsername))
         )
-        button.text = if (video) "📹" else "📞"
-        button.textSize = 18f
+        button.text = if (video) "▣" else "☎"
+        button.textSize = if (video) 21f else 22f
         button.setTextColor(Color.WHITE)
         button.gravity = Gravity.CENTER
-        button.setPadding(dp(8), dp(6), dp(8), dp(6))
-        button.setBackgroundColor(Color.TRANSPARENT)
+        button.setPadding(dp(7), dp(7), dp(7), dp(7))
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.argb(28, 255, 255, 255))
+            setStroke(dp(1), Color.argb(45, 255, 255, 255))
+        }
+        button.layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            setMargins(dp(3), 0, dp(3), 0)
+        }
+        button.contentDescription = if (video) "Video-thirrje" else "Telefonatë zanore"
         return button
     }
 
@@ -443,50 +453,92 @@ class MainActivity : Activity() {
     private fun showLogin() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
             setBackgroundColor(pageBackground)
-            setPadding(dp(24), dp(20), dp(24), dp(20))
         }
-
-        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(dp(18), dp(18), dp(18), dp(24))
+        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_HORIZONTAL
         }
 
+        // Kreu i hyrjes: identiteti i SHQIPONJA-s me ngjyra smeraldi.
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(25), dp(20), dp(24))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(7, 94, 84), Color.rgb(18, 140, 126), Color.rgb(0, 168, 132))
+            ).apply { cornerRadius = dp(26).toFloat() }
+            elevation = dp(4).toFloat()
+        }
         val logo = TextView(this).apply {
             text = "🦅"
-            textSize = 68f
+            textSize = 62f
             gravity = Gravity.CENTER
+            setShadowLayer(dp(8).toFloat(), 0f, dp(3).toFloat(), Color.argb(90, 0, 0, 0))
         }
-        content.addView(logo)
-
         val title = TextView(this).apply {
-            text = "Chat Shqiponja"
-            textSize = 28f
-            setTextColor(waTealGreen)
-            typeface = Typeface.DEFAULT_BOLD
+            text = "CHAT SHQIPONJA"
+            textSize = 25f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            letterSpacing = 0.08f
             gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, dp(3))
         }
-        content.addView(title)
-
         val subtitle = TextView(this).apply {
-            text = "Mesazhe falas, thirrje video dhe audio të sigurta"
+            text = "Lidhu. Bisedo. Qëndro pranë."
             textSize = 14f
-            setTextColor(secondaryText)
+            setTextColor(Color.rgb(225, 255, 246))
             gravity = Gravity.CENTER
-            setPadding(0, dp(6), 0, dp(24))
         }
-        content.addView(subtitle)
+        hero.addView(logo)
+        hero.addView(title)
+        hero.addView(subtitle)
+        content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(0, 0, 0, dp(20))
+        })
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(24), dp(20), dp(20))
+            setPadding(dp(20), dp(20), dp(20), dp(18))
             background = GradientDrawable().apply {
                 setColor(cardBackground)
-                cornerRadius = dp(18).toFloat()
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), if (isLightTheme) Color.rgb(228, 234, 231) else Color.rgb(55, 70, 76))
             }
-            elevation = dp(4).toFloat()
+            elevation = dp(3).toFloat()
+        }
+
+        val welcome = TextView(this).apply {
+            text = "Mirë se erdhe!"
+            textSize = 22f
+            setTextColor(primaryText)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+        }
+        val instruction = TextView(this).apply {
+            text = "Hyr ose krijo llogarinë tënde për të filluar bisedat."
+            textSize = 13f
+            setTextColor(secondaryText)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, dp(18))
+        }
+        card.addView(welcome)
+        card.addView(instruction)
+
+        fun makeSectionLabel(value: String): TextView = TextView(this).apply {
+            text = value
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(waTealGreen)
+            letterSpacing = 0.04f
+            setPadding(0, dp(2), 0, dp(8))
         }
 
         fun makeInput(hintText: String, type: Int): EditText {
@@ -497,55 +549,82 @@ class MainActivity : Activity() {
                 setHintTextColor(secondaryText)
                 inputType = type
                 setSingleLine(true)
-                setPadding(dp(16), dp(14), dp(16), dp(14))
+                setPadding(dp(15), dp(12), dp(15), dp(12))
                 background = GradientDrawable().apply {
                     setColor(pageBackground)
-                    cornerRadius = dp(12).toFloat()
-                    setStroke(dp(1), Color.rgb(200, 205, 210))
+                    cornerRadius = dp(13).toFloat()
+                    setStroke(dp(1), if (isLightTheme) Color.rgb(210, 218, 214) else Color.rgb(70, 83, 89))
                 }
             }
-            val params = LinearLayout.LayoutParams(-1, -2).apply {
-                setMargins(0, dp(6), 0, dp(12))
-            }
-            card.addView(input, params)
+            card.addView(input, LinearLayout.LayoutParams(-1, dp(52)).apply {
+                setMargins(0, 0, 0, dp(10))
+            })
             return input
         }
+
+        fun makeButton(label: String, color: Int): Button {
+            return Button(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(Color.WHITE)
+                typeface = Typeface.DEFAULT_BOLD
+                isAllCaps = false
+                stateListAnimator = null
+                background = GradientDrawable().apply {
+                    setColor(color)
+                    cornerRadius = dp(15).toFloat()
+                }
+                card.addView(this, LinearLayout.LayoutParams(-1, dp(50)).apply {
+                    setMargins(0, dp(4), 0, dp(5))
+                })
+            }
+        }
+
+        card.addView(makeSectionLabel("HYR OSE REGJISTROHU ME NUMËR TELEFONI"))
+        val phoneInput = makeInput(
+            "Numri i telefonit, p.sh. +355 69 123 4567",
+            InputType.TYPE_CLASS_PHONE
+        )
+        val usernameInput = makeInput(
+            "Emri yt (për llogari të re)",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME
+        )
+        val smsButton = makeButton("VAZHDO ME SMS  →", waTealGreen)
+        smsButton.setOnClickListener {
+            val phone = phoneInput.text.toString().trim().replace(" ", "").replace("-", "")
+            if (!phone.matches(Regex("^\\+[1-9][0-9]{7,14}$"))) {
+                phoneInput.error = "Shkruaj numrin me prefiks ndërkombëtar, p.sh. +355..."
+                return@setOnClickListener
+            }
+            startPhoneSignIn(phone, usernameInput.text.toString().trim())
+        }
+
+        val separator = TextView(this).apply {
+            text = "OSE HYR ME EMAIL"
+            textSize = 11f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.06f
+            gravity = Gravity.CENTER
+            setTextColor(secondaryText)
+            setPadding(0, dp(16), 0, dp(12))
+        }
+        card.addView(separator)
 
         val emailInput = makeInput(
             "Adresa e emailit",
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
         )
         val passwordInput = makeInput(
-            "Fjalëkalimi",
+            "Fjalëkalimi (të paktën 6 karaktere)",
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         )
-
-        fun makeButton(text: String, bgColor: Int, txtColor: Int): Button {
-            val button = Button(this).apply {
-                this.text = text
-                textSize = 15f
-                setTextColor(txtColor)
-                typeface = Typeface.DEFAULT_BOLD
-                isAllCaps = false
-                background = GradientDrawable().apply {
-                    setColor(bgColor)
-                    cornerRadius = dp(24).toFloat()
-                }
-            }
-            val params = LinearLayout.LayoutParams(-1, dp(50)).apply {
-                setMargins(0, dp(8), 0, dp(6))
-            }
-            card.addView(button, params)
-            return button
-        }
-
-        val loginButton = makeButton("VAZHDO (HYR)", waTealGreen, Color.WHITE)
-        val registerButton = makeButton("KRIJO LLOGARI TË RE", waLightGreen, Color.WHITE)
-        val guestButton = makeButton("HYR SI VIZITOR", Color.rgb(110, 125, 135), Color.WHITE)
+        val loginButton = makeButton("HYR ME EMAIL", Color.rgb(75, 105, 120))
+        val registerButton = makeButton("KRIJO LLOGARI ME EMAIL", waLightGreen)
+        val guestButton = makeButton("HYR SI VIZITOR", Color.rgb(110, 125, 135))
 
         loginButton.setOnClickListener {
             val email = emailInput.text.toString().trim()
-            val pass = passwordInput.text.toString().trim()
+            val pass = passwordInput.text.toString()
             if (email.isEmpty() || pass.isEmpty()) {
                 toast("Shkruaj emailin dhe fjalëkalimin.")
                 return@setOnClickListener
@@ -555,14 +634,13 @@ class MainActivity : Activity() {
                     saveUserToFirestore(it.user?.uid ?: "", email)
                     showHome()
                 }
-                .addOnFailureListener { toast("Gabim: ${it.message}") }
+                .addOnFailureListener { toast("Hyrja dështoi: ${it.localizedMessage}") }
         }
-
         registerButton.setOnClickListener {
             val email = emailInput.text.toString().trim()
-            val pass = passwordInput.text.toString().trim()
+            val pass = passwordInput.text.toString()
             if (email.isEmpty() || pass.length < 6) {
-                toast("Shkruaj emailin dhe fjalëkalim me të paktën 6 shkronja.")
+                toast("Shkruaj email të vlefshëm dhe fjalëkalim me të paktën 6 karaktere.")
                 return@setOnClickListener
             }
             auth.createUserWithEmailAndPassword(email, pass)
@@ -570,9 +648,8 @@ class MainActivity : Activity() {
                     saveUserToFirestore(it.user?.uid ?: "", email)
                     showHome()
                 }
-                .addOnFailureListener { toast("Gabim regjistrimi: ${it.message}") }
+                .addOnFailureListener { toast("Regjistrimi dështoi: ${it.localizedMessage}") }
         }
-
         guestButton.setOnClickListener {
             auth.signInAnonymously()
                 .addOnSuccessListener {
@@ -580,13 +657,144 @@ class MainActivity : Activity() {
                     saveUserToFirestore(uid, "vizitor_${uid.take(5)}@shqiponja.app")
                     showHome()
                 }
-                .addOnFailureListener { toast("Gabim: ${it.message}") }
+                .addOnFailureListener { toast("Hyrja si vizitor dështoi: ${it.localizedMessage}") }
         }
 
-        content.addView(card)
+        val footer = TextView(this).apply {
+            text = "Bisedat e tua, gjithmonë pranë teje."
+            textSize = 12f
+            setTextColor(secondaryText)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(16), 0, dp(2))
+        }
+        content.addView(card, LinearLayout.LayoutParams(-1, -2))
+        content.addView(footer, LinearLayout.LayoutParams(-1, -2))
         scroll.addView(content)
-        root.addView(scroll)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, -1))
         setContentView(root)
+    }
+
+    // Hyrja/regjistrimi kryesor me SMS. Firebase krijon llogari të re
+    // për numër të paregjistruar dhe rikthen të njëjtën llogari për numër ekzistues.
+    private fun startPhoneSignIn(phoneNumber: String, displayName: String) {
+        if (phoneVerificationInProgress) {
+            toast("Verifikimi SMS është në proces. Prit pak.")
+            return
+        }
+        phoneVerificationInProgress = true
+        toast("Po dërgohet kodi i verifikimit...")
+        val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+            override fun onVerificationCompleted(credential: PhoneAuthCredential) {
+                phoneVerificationInProgress = false
+                completePhoneSignIn(credential, phoneNumber, displayName)
+            }
+            override fun onVerificationFailed(error: com.google.firebase.FirebaseException) {
+                phoneVerificationInProgress = false
+                android.util.Log.e("SHQIPONJA_PHONE_AUTH", "Phone verification failed", error)
+                toast("SMS nuk u dërgua: ${error.localizedMessage ?: "Kontrollo numrin dhe Firebase."}")
+            }
+            override fun onCodeSent(
+                verificationId: String,
+                token: PhoneAuthProvider.ForceResendingToken
+            ) {
+                phoneVerificationInProgress = false
+                showPhoneSignInCodeDialog(verificationId, phoneNumber, displayName)
+            }
+        }
+        try {
+            val options = PhoneAuthOptions.newBuilder(auth)
+                .setPhoneNumber(phoneNumber)
+                .setTimeout(60L, TimeUnit.SECONDS)
+                .setActivity(this)
+                .setCallbacks(callbacks)
+                .build()
+            PhoneAuthProvider.verifyPhoneNumber(options)
+        } catch (error: Throwable) {
+            phoneVerificationInProgress = false
+            toast("Nuk u nis verifikimi SMS: ${error.localizedMessage}")
+        }
+    }
+
+    private fun showPhoneSignInCodeDialog(
+        verificationId: String,
+        phoneNumber: String,
+        displayName: String
+    ) {
+        val codeInput = EditText(this).apply {
+            hint = "Kodi 6-shifror"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Verifiko numrin")
+            .setMessage("Shkruaj kodin që të erdhi me SMS në $phoneNumber.")
+            .setView(codeInput)
+            .setNegativeButton("ANULO", null)
+            .setPositiveButton("VERIFIKO", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val code = codeInput.text.toString().trim()
+                if (!code.matches(Regex("^[0-9]{6}$"))) {
+                    codeInput.error = "Kodi duhet të ketë 6 shifra."
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                val credential = PhoneAuthProvider.getCredential(verificationId, code)
+                completePhoneSignIn(credential, phoneNumber, displayName)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun completePhoneSignIn(
+        credential: PhoneAuthCredential,
+        phoneNumber: String,
+        displayName: String
+    ) {
+        auth.signInWithCredential(credential)
+            .addOnSuccessListener { result ->
+                val user = result.user
+                if (user == null) {
+                    toast("Firebase nuk ktheu llogarinë pas verifikimit.")
+                    return@addOnSuccessListener
+                }
+                val userRef = db.collection("users").document(user.uid)
+                userRef.get().addOnSuccessListener { existing ->
+                    val existingName = existing.getString("username")
+                    val chosenName = existingName?.takeIf { it.isNotBlank() }
+                        ?: displayName.takeIf { it.isNotBlank() }
+                        ?: "Përdorues ${phoneNumber.takeLast(4)}"
+                    val updates = hashMapOf<String, Any>(
+                        "uid" to user.uid,
+                        "phoneNumber" to (user.phoneNumber ?: phoneNumber),
+                        "username" to chosenName,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                    userRef.set(updates, com.google.firebase.firestore.SetOptions.merge())
+                        .addOnSuccessListener {
+                            selectedHomeTab = "chats"
+                            showHome()
+                            toast("U fute me sukses në CHAT SHQIPONJA!")
+                        }
+                        .addOnFailureListener { error ->
+                            toast("Hyrja u krye, por profili nuk u ruajt: ${error.localizedMessage}")
+                            showHome()
+                        }
+                }.addOnFailureListener { error ->
+                    toast("Nuk u lexua profili i llogarisë: ${error.localizedMessage}")
+                }
+            }
+            .addOnFailureListener { error ->
+                val message = when (error) {
+                    is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException ->
+                        "Kodi SMS është i pavlefshëm ose ka skaduar."
+                    is com.google.firebase.auth.FirebaseAuthUserCollisionException ->
+                        "Ky numër është i lidhur me një llogari tjetër."
+                    else -> "Hyrja me numër dështoi: ${error.localizedMessage}"
+                }
+                toast(message)
+            }
     }
 
     private fun saveUserToFirestore(uid: String, email: String) {
@@ -646,7 +854,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             setPadding(dp(10), 0, dp(10), 0)
             setOnClickListener {
-                toast("Kërkimi i bisedave do të shtohet në hapin tjetër.")
+                showChatSearchDialog()
             }
         }
 
@@ -766,8 +974,8 @@ class MainActivity : Activity() {
                         selectedHomeTab = "users"
                         showHome()
                     }
-                    "updates" -> toast("Publikimi i statusit do të aktivizohet në hapin e statusit.")
-                    "communities" -> toast("Krijimi i komuniteteve do të shtohet në hapin e grupeve.")
+                    "updates" -> chooseStatusMedia()
+                    "communities" -> createGroupChat()
                     "calls" -> {
                         selectedHomeTab = "users"
                         showHome()
@@ -871,7 +1079,7 @@ class MainActivity : Activity() {
         myStatusRow.addView(avatar)
         myStatusRow.addView(statusInfo)
         myStatusRow.setOnClickListener {
-            toast("Publikimi i statusit 24-orësh do të lidhet me Firebase Storage.")
+            chooseStatusMedia()
         }
 
         val section = TextView(this).apply {
@@ -896,6 +1104,134 @@ class MainActivity : Activity() {
         layout.addView(section)
         layout.addView(empty)
         container.addView(layout)
+
+        val currentUid = auth.currentUser?.uid ?: return
+        db.collection("statuses")
+            .whereGreaterThan("expiresAt", Timestamp.now())
+            .get()
+            .addOnSuccessListener { result ->
+                val activeStatuses = result.documents
+                    .filter { it.getString("userId") != currentUid }
+                    .sortedByDescending { getSafeTimestampMillis(it, "createdAt") }
+                if (activeStatuses.isEmpty()) return@addOnSuccessListener
+                layout.removeView(empty)
+                activeStatuses.forEach { status ->
+                    val username = status.getString("username")
+                        ?: status.getString("phoneNumber")?.takeLast(4)?.let { "Përdorues • $it" }
+                        ?: "Kontakt"
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(10), 0, dp(10))
+                    }
+                    val statusAvatar = TextView(this).apply {
+                        text = username.take(1).uppercase()
+                        textSize = 18f
+                        gravity = Gravity.CENTER
+                        setTextColor(Color.WHITE)
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(waTealGreen)
+                            setStroke(dp(2), waLightGreen)
+                        }
+                        layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                            setMargins(0, 0, dp(12), 0)
+                        }
+                    }
+                    val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    details.addView(TextView(this).apply {
+                        text = username
+                        textSize = 15f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(primaryText)
+                    })
+                    details.addView(TextView(this).apply {
+                        text = if (status.getString("type") == "video") "Video • Status 24-orësh" else "Foto • Status 24-orësh"
+                        textSize = 12f
+                        setTextColor(secondaryText)
+                    })
+                    row.addView(statusAvatar)
+                    row.addView(details)
+                    row.setOnClickListener {
+                        val mediaUrl = status.getString("mediaUrl")
+                        if (mediaUrl.isNullOrBlank()) {
+                            toast("Skedari i statusit nuk është i disponueshëm.")
+                        } else {
+                            try {
+                                val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(mediaUrl)).apply {
+                                    setDataAndType(Uri.parse(mediaUrl), status.getString("mimeType") ?: "*/*")
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                startActivity(viewIntent)
+                            } catch (_: Throwable) {
+                                toast("Nuk u gjet aplikacion për të hapur këtë status.")
+                            }
+                        }
+                    }
+                    layout.addView(row)
+                }
+            }
+            .addOnFailureListener { error ->
+                toast("Statuset nuk u ngarkuan: ${error.localizedMessage}")
+            }
+    }
+
+    private fun chooseStatusMedia() {
+        try {
+            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "*/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                addCategory(Intent.CATEGORY_OPENABLE)
+            }
+            startActivityForResult(Intent.createChooser(intent, "Zgjidh foto ose video për status"), PICK_STATUS_MEDIA)
+        } catch (error: Throwable) {
+            toast("Nuk u hap galeria: ${error.localizedMessage}")
+        }
+    }
+
+    private fun uploadStatus(uri: Uri) {
+        val user = auth.currentUser ?: return
+        val mimeType = contentResolver.getType(uri) ?: "image/jpeg"
+        if (!mimeType.startsWith("image/") && !mimeType.startsWith("video/")) {
+            toast("Statusi duhet të jetë foto ose video.")
+            return
+        }
+        val statusId = UUID.randomUUID().toString()
+        val ref = storage.reference.child("statuses/${user.uid}/$statusId")
+        toast("Po ngarkohet statusi...")
+        ref.putFile(uri)
+            .addOnSuccessListener {
+                ref.downloadUrl.addOnSuccessListener { downloadUri ->
+                    db.collection("users").document(user.uid).get()
+                        .addOnSuccessListener { profile ->
+                            val username = profile.getString("username")
+                                ?: user.email?.substringBefore("@")
+                                ?: "Përdorues"
+                            val statusData = hashMapOf<String, Any>(
+                                "userId" to user.uid,
+                                "username" to username,
+                                "phoneNumber" to (user.phoneNumber ?: ""),
+                                "mediaUrl" to downloadUri.toString(),
+                                "type" to if (mimeType.startsWith("video/")) "video" else "image",
+                                "mimeType" to mimeType,
+                                "createdAt" to FieldValue.serverTimestamp(),
+                                "expiresAt" to Timestamp(Date(System.currentTimeMillis() + 24L * 60L * 60L * 1000L))
+                            )
+                            db.collection("statuses").add(statusData)
+                                .addOnSuccessListener {
+                                    toast("Statusi u publikua për 24 orë.")
+                                    selectedHomeTab = "updates"
+                                    showHome()
+                                }
+                                .addOnFailureListener { error ->
+                                    toast("Skedari u ngarkua, por statusi nuk u ruajt: ${error.localizedMessage}")
+                                }
+                        }
+                }
+            }
+            .addOnFailureListener { error ->
+                toast("Ngarkimi i statusit dështoi: ${error.localizedMessage}")
+            }
     }
 
     private fun showCommunitiesPage(container: FrameLayout) {
@@ -939,7 +1275,7 @@ class MainActivity : Activity() {
                 setColor(waTealGreen)
             }
             setOnClickListener {
-                toast("Krijimi i komuniteteve dhe grupeve kërkon konfigurimin e strukturës së grupeve në Firestore.")
+                createGroupChat()
             }
         }
 
@@ -950,6 +1286,158 @@ class MainActivity : Activity() {
             setMargins(0, dp(24), 0, 0)
         })
         container.addView(layout)
+    }
+
+    // Kërkim i shpejtë në listën e bisedave dhe mesazhin e fundit.
+    private fun showChatSearchDialog() {
+        val currentUid = auth.currentUser?.uid ?: return
+        val input = EditText(this).apply {
+            hint = "Emri i kontaktit ose mesazhi"
+            setSingleLine(true)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Kërko biseda")
+            .setView(input)
+            .setNegativeButton("MBYLL", null)
+            .setPositiveButton("KËRKO", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val term = input.text.toString().trim()
+                if (term.isBlank()) {
+                    input.error = "Shkruaj çfarë dëshiron të kërkosh."
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                db.collection("chats").whereArrayContains("participants", currentUid)
+                    .get().addOnSuccessListener { result ->
+                        val matches = result.documents.filter { doc ->
+                            val title = doc.getString("otherName_$currentUid")
+                                ?: doc.getString("title").orEmpty()
+                            val last = doc.getString("lastMessage").orEmpty()
+                            title.contains(term, true) || last.contains(term, true)
+                        }
+                        if (matches.isEmpty()) {
+                            toast("Nuk u gjet asnjë bisedë që përputhet.")
+                            return@addOnSuccessListener
+                        }
+                        val labels = matches.map { doc ->
+                            val title = doc.getString("otherName_$currentUid")
+                                ?: doc.getString("title") ?: "Bisedë"
+                            "$title — ${doc.getString("lastMessage") ?: ""}"
+                        }.toTypedArray()
+                        AlertDialog.Builder(this)
+                            .setTitle("Rezultatet")
+                            .setItems(labels) { _, index ->
+                                val doc = matches[index]
+                                val participants = doc.get("participants") as? List<*> ?: emptyList<Any>()
+                                val otherUid = participants.firstOrNull { it != currentUid }?.toString() ?: currentUid
+                                val title = doc.getString("otherName_$currentUid")
+                                    ?: doc.getString("title") ?: "Bisedë"
+                                openChatRoom(doc.id, otherUid, title)
+                            }
+                            .setNegativeButton("MBYLL", null)
+                            .show()
+                    }
+                    .addOnFailureListener { error ->
+                        toast("Kërkimi dështoi: ${error.localizedMessage}")
+                    }
+            }
+        }
+        dialog.show()
+    }
+
+    // Krijon bisedë grupi në të njëjtin koleksion chats që përdor lista ekzistuese.
+    private fun createGroupChat() {
+        val currentUid = auth.currentUser?.uid ?: return
+        db.collection("users").get()
+            .addOnSuccessListener { snapshot ->
+                val members = snapshot.documents.filter { (it.getString("uid") ?: it.id) != currentUid }
+                if (members.isEmpty()) {
+                    toast("Nuk ka ende përdorues të tjerë për grupin.")
+                    return@addOnSuccessListener
+                }
+                val names = members.map { doc ->
+                    doc.getString("username")
+                        ?: doc.getString("email")?.substringBefore("@")
+                        ?: doc.getString("phoneNumber")
+                        ?: "Përdorues"
+                }.toTypedArray()
+                val selected = BooleanArray(members.size)
+                val titleInput = EditText(this).apply {
+                    hint = "Emri i grupit"
+                    setSingleLine(true)
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                }
+                val selectionLayout = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(20), dp(8), dp(20), dp(4))
+                    addView(TextView(this@MainActivity).apply {
+                        text = "Zgjidh anëtarët dhe vendos emrin e grupit."
+                        setTextColor(primaryText)
+                    })
+                    addView(titleInput)
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Krijo grup")
+                    .setView(selectionLayout)
+                    .setMultiChoiceItems(names, selected) { _, which, checked ->
+                        selected[which] = checked
+                    }
+                    .setNegativeButton("ANULO", null)
+                    .setPositiveButton("KRIJO", null)
+                    .create().also { dialog ->
+                        dialog.setOnShowListener {
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                                val chosen = members.indices.filter { selected[it] }
+                                val groupName = titleInput.text.toString().trim()
+                                if (groupName.isBlank()) {
+                                    titleInput.error = "Vendos emrin e grupit."
+                                    return@setOnClickListener
+                                }
+                                if (chosen.isEmpty()) {
+                                    toast("Zgjidh të paktën një anëtar.")
+                                    return@setOnClickListener
+                                }
+                                dialog.dismiss()
+                                val chosenDocs = chosen.map { members[it] }
+                                val participants = listOf(currentUid) +
+                                    chosenDocs.map { it.getString("uid") ?: it.id }
+                                val chatId = "group_${UUID.randomUUID()}"
+                                val data = hashMapOf<String, Any>(
+                                    "participants" to participants,
+                                    "title" to groupName,
+                                    "isGroup" to true,
+                                    "createdBy" to currentUid,
+                                    "createdAt" to FieldValue.serverTimestamp(),
+                                    "lastMessage" to "Grupi u krijua"
+                                )
+                                data["otherName_$currentUid"] = groupName
+                                chosenDocs.forEach { member ->
+                                    val uid = member.getString("uid") ?: member.id
+                                    data["otherName_$uid"] = groupName
+                                }
+                                db.collection("chats").document(chatId).set(data)
+                                    .addOnSuccessListener {
+                                        selectedHomeTab = "chats"
+                                        showHome()
+                                        val firstMember = chosenDocs.first()
+                                        val firstUid = firstMember.getString("uid") ?: firstMember.id
+                                        openChatRoom(chatId, firstUid, groupName)
+                                        toast("Grupi u krijua.")
+                                    }
+                                    .addOnFailureListener { error ->
+                                        toast("Grupi nuk u krijua: ${error.localizedMessage}")
+                                    }
+                            }
+                        }
+                        dialog.show()
+                    }
+            }
+            .addOnFailureListener { error ->
+                toast("Nuk u ngarkuan përdoruesit: ${error.localizedMessage}")
+            }
     }
 
     private fun showCallsPage(container: FrameLayout) {
@@ -1277,6 +1765,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(waChatBg)
+            fitsSystemWindows = true
         }
 
         // SHIRITI I SIPËRM I BISEDËS (EMRI + VIDEO CALL + AUDIO CALL)
@@ -1284,13 +1773,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(waTealDark)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(10), dp(12), dp(10))
-            elevation = dp(4).toFloat()
+            setPadding(dp(6), dp(5), dp(8), dp(5))
+            elevation = dp(3).toFloat()
         }
 
         val backBtn = TextView(this).apply {
-            text = "←"
-            textSize = 24f
+            text = "‹"
+            textSize = 34f
             setTextColor(Color.WHITE)
             setPadding(dp(8), dp(4), dp(12), dp(4))
             setOnClickListener {
@@ -1310,7 +1799,7 @@ class MainActivity : Activity() {
                 shape = GradientDrawable.OVAL
                 setColor(waTealGreen)
             }
-            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
                 setMargins(0, 0, dp(10), 0)
             }
         }
@@ -1322,7 +1811,7 @@ class MainActivity : Activity() {
 
         val nameTv = TextView(this).apply {
             text = otherUsername
-            textSize = 17f
+            textSize = 16f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 1
@@ -1330,9 +1819,9 @@ class MainActivity : Activity() {
         }
 
         val onlineTv = TextView(this).apply {
-            text = "online"
-            textSize = 12f
-            setTextColor(Color.argb(210, 255, 255, 255))
+            text = "● online"
+            textSize = 11f
+            setTextColor(Color.rgb(125, 230, 160))
         }
 
         titleCol.addView(nameTv)
@@ -1342,35 +1831,39 @@ class MainActivity : Activity() {
         topBar.addView(avatar)
         topBar.addView(titleCol)
 
+        val messageSearchAction: () -> Unit = {
+            val searchInput = EditText(this@MainActivity).apply { hint = "Kërko në këtë bisedë" }
+            AlertDialog.Builder(this@MainActivity)
+                .setTitle("Kërko mesazhe")
+                .setView(searchInput)
+                .setPositiveButton("KËRKO") { _, _ ->
+                    val term = searchInput.text.toString().trim()
+                    if (term.isNotEmpty()) {
+                        db.collection("chats").document(chatId).collection("messages")
+                            .get().addOnSuccessListener { result ->
+                                val matches = result.documents.filter {
+                                    (it.getString("text") ?: "").contains(term, ignoreCase = true)
+                                }
+                                if (matches.isEmpty()) toast("Nuk u gjet asnjë mesazh.")
+                                else {
+                                    val lines = matches.map { "• ${it.getString("text") ?: ""}" }.toTypedArray()
+                                    AlertDialog.Builder(this@MainActivity).setTitle("Rezultatet (${matches.size})")
+                                        .setItems(lines, null).setPositiveButton("MBYLL", null).show()
+                                }
+                            }.addOnFailureListener { toast("Kërkimi dështoi: ${it.message}") }
+                    }
+                }
+                .setNegativeButton("ANULO", null).show()
+        }
+
         val messageSearchBtn = TextView(this).apply {
             text = "⌕"
-            textSize = 25f
+            textSize = 24f
             setTextColor(Color.WHITE)
-            setPadding(dp(8), 0, dp(8), 0)
-            setOnClickListener {
-                val searchInput = EditText(this@MainActivity).apply { hint = "Kërko në këtë bisedë" }
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Kërko mesazhe")
-                    .setView(searchInput)
-                    .setPositiveButton("KËRKO") { _, _ ->
-                        val term = searchInput.text.toString().trim()
-                        if (term.isNotEmpty()) {
-                            db.collection("chats").document(chatId).collection("messages")
-                                .get().addOnSuccessListener { result ->
-                                    val matches = result.documents.filter {
-                                        (it.getString("text") ?: "").contains(term, ignoreCase = true)
-                                    }
-                                    if (matches.isEmpty()) toast("Nuk u gjet asnjë mesazh.")
-                                    else {
-                                        val lines = matches.map { "• ${it.getString("text") ?: ""}" }.toTypedArray()
-                                        AlertDialog.Builder(this@MainActivity).setTitle("Rezultatet (${matches.size})")
-                                            .setItems(lines, null).setPositiveButton("MBYLL", null).show()
-                                    }
-                                }.addOnFailureListener { toast("Kërkimi dështoi: ${it.message}") }
-                        }
-                    }
-                    .setNegativeButton("ANULO", null).show()
-            }
+            gravity = Gravity.CENTER
+            setPadding(dp(7), 0, dp(7), 0)
+            contentDescription = "Kërko në bisedë"
+            setOnClickListener { messageSearchAction() }
         }
         topBar.addView(messageSearchBtn)
 
@@ -1379,15 +1872,52 @@ class MainActivity : Activity() {
             topBar.addView(createCallButton(otherUserId, otherUsername, video = false))
         }
 
+        val chatMoreBtn = TextView(this).apply {
+            text = "⋮"
+            textSize = 27f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(7), 0, dp(5), 0)
+            contentDescription = "Më shumë opsione"
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setItems(arrayOf("Kërko në bisedë", "Pastro bisedën", "Mbyll bisedën")) { _, which ->
+                        when (which) {
+                            0 -> messageSearchAction()
+                            1 -> AlertDialog.Builder(this@MainActivity)
+                                .setMessage("Të pastrohen mesazhet e kësaj bisede nga ekrani?")
+                                .setPositiveButton("PO") { _, _ ->
+                                    db.collection("chats").document(chatId).collection("messages")
+                                        .get().addOnSuccessListener { result ->
+                                            val batch = db.batch()
+                                            result.documents.forEach { batch.delete(it.reference) }
+                                            batch.commit().addOnSuccessListener { toast("Biseda u pastrua.") }
+                                                .addOnFailureListener { toast("Nuk u pastrua: ${it.message}") }
+                                        }.addOnFailureListener { toast("Gabim: ${it.message}") }
+                                }.setNegativeButton("ANULO", null).show()
+                            2 -> {
+                                messagesListener?.remove()
+                                isChatRoomOpen = false
+                                showHome()
+                            }
+                        }
+                    }.show()
+            }
+        }
+        topBar.addView(chatMoreBtn)
+
         root.addView(topBar)
 
         // ZONA E MESAZHEVE
         val scroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+            isFillViewport = false
+            clipToPadding = false
+            setPadding(0, dp(4), 0, dp(4))
         }
         val messagesContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setPadding(dp(10), dp(10), dp(10), dp(12))
         }
         scroll.addView(messagesContainer)
         root.addView(scroll)
@@ -1448,10 +1978,20 @@ class MainActivity : Activity() {
 
                     val bubble = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
-                        setPadding(dp(14), dp(8), dp(14), dp(8))
+                        setPadding(dp(12), dp(8), dp(12), dp(6))
                         background = GradientDrawable().apply {
                             setColor(if (isMine) waBubbleSent else waBubbleReceived)
-                            cornerRadius = dp(16).toFloat()
+                            cornerRadii = if (isMine) floatArrayOf(
+                                dp(16).toFloat(), dp(16).toFloat(),
+                                dp(5).toFloat(), dp(5).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat()
+                            ) else floatArrayOf(
+                                dp(5).toFloat(), dp(5).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat()
+                            )
                         }
                         elevation = dp(1).toFloat()
                     }
@@ -1469,25 +2009,46 @@ class MainActivity : Activity() {
                             }
                             bubble.addView(playBtn)
                         }
-                        "image" -> {
-                            val imgLabel = TextView(this).apply {
-                                this.text = "🖼️ Foto e dërguar (Kliko për ta hapur)"
-                                textSize = 15f
-                                setTextColor(waTealGreen)
-                                typeface = Typeface.DEFAULT_BOLD
-                                setOnClickListener {
-                                    if (mediaUrl.isNotBlank()) {
-                                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(mediaUrl)))
+                        "image", "video", "document" -> {
+                            if (type == "image" && mediaUrl.isNotBlank()) {
+                                val photo = ImageView(this).apply {
+                                    contentDescription = "Foto e dërguar"
+                                    scaleType = ImageView.ScaleType.CENTER_CROP
+                                    adjustViewBounds = true
+                                    setBackgroundColor(if (isLightTheme) Color.rgb(225, 225, 225) else Color.rgb(45, 55, 62))
+                                    layoutParams = LinearLayout.LayoutParams(dp(232), dp(210))
+                                    setOnClickListener { openChatMedia(mediaUrl, "image/*") }
+                                }
+                                bubble.addView(photo)
+                                loadChatImageInto(photo, mediaUrl)
+                            } else {
+                                val mediaLabel = TextView(this).apply {
+                                    this.text = when (type) {
+                                        "video" -> "▶  Video e dërguar · Prek për ta parë"
+                                        "document" -> "▤  ${doc.getString("fileName") ?: "Dokument"}"
+                                        else -> "Foto"
+                                    }
+                                    textSize = 15f
+                                    setTextColor(if (type == "document") waTealGreen else primaryText)
+                                    typeface = Typeface.DEFAULT_BOLD
+                                    setPadding(dp(4), dp(10), dp(4), dp(10))
+                                    setOnClickListener {
+                                        if (mediaUrl.isNotBlank()) {
+                                            val mime = doc.getString("mimeType")
+                                                ?: when (type) { "video" -> "video/*"; "document" -> "*/*"; else -> "image/*" }
+                                            openChatMedia(mediaUrl, mime)
+                                        }
                                     }
                                 }
+                                bubble.addView(mediaLabel)
                             }
-                            bubble.addView(imgLabel)
                         }
                         else -> {
                             val msgTv = TextView(this).apply {
                                 this.text = if (doc.getBoolean("edited") == true) "$text  (i modifikuar)" else text
-                                textSize = 16f
+                                textSize = 15.5f
                                 setTextColor(primaryText)
+                                setLineSpacing(dp(1).toFloat(), 1.02f)
                             }
                             bubble.addView(msgTv)
                         }
@@ -1495,10 +2056,10 @@ class MainActivity : Activity() {
 
                     val timeTv = TextView(this).apply {
                         this.text = if (isMine) "${formatTime(timeMillis)} ✓✓" else formatTime(timeMillis)
-                        textSize = 11f
+                        textSize = 10.5f
                         setTextColor(secondaryText)
                         gravity = Gravity.END
-                        setPadding(0, dp(2), 0, 0)
+                        setPadding(0, dp(3), 0, 0)
                     }
                     bubble.addView(timeTv)
 
@@ -1570,16 +2131,18 @@ class MainActivity : Activity() {
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(6), dp(8), dp(8))
+            setPadding(dp(7), dp(5), dp(7), dp(6))
+            setBackgroundColor(if (isLightTheme) Color.rgb(244, 241, 236) else Color.rgb(17, 27, 33))
         }
 
         val inputCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(4), dp(12), dp(4))
+            setPadding(dp(12), dp(3), dp(10), dp(3))
             background = GradientDrawable().apply {
                 setColor(if (isLightTheme) Color.WHITE else Color.rgb(42, 57, 66))
-                cornerRadius = dp(26).toFloat()
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(1), if (isLightTheme) Color.rgb(232, 232, 232) else Color.rgb(55, 70, 78))
             }
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
                 setMargins(0, 0, dp(8), 0)
@@ -1587,8 +2150,8 @@ class MainActivity : Activity() {
         }
 
         val input = EditText(this).apply {
-            hint = "Mesazh"
-            textSize = 16f
+            hint = "Shkruaj mesazh"
+            textSize = 15f
             setTextColor(primaryText)
             setHintTextColor(secondaryText)
             setBackgroundColor(Color.TRANSPARENT)
@@ -1598,12 +2161,35 @@ class MainActivity : Activity() {
 
         val attachBtn = TextView(this).apply {
             text = "📎"
-            textSize = 20f
-            setPadding(dp(8), dp(6), dp(6), dp(6))
+            textSize = 21f
+            typeface = Typeface.DEFAULT
+            setTextColor(secondaryText)
+            gravity = Gravity.CENTER
+            contentDescription = "Bashkëngjit foto, video ose dokument"
+            setPadding(dp(5), dp(2), dp(5), dp(2))
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(35, 120, 120, 120)),
+                GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(22).toFloat() },
+                null
+            )
             setOnClickListener {
-                pendingUploadChatId = chatId
-                val intent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
-                startActivityForResult(intent, PICK_CHAT_IMAGE)
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Bashkëngjit")
+                    .setItems(arrayOf("Foto ose video", "Dokument / skedar")) { _, which ->
+                        pendingUploadChatId = chatId
+                        try {
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                                if (which == 0) putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                            }
+                            startActivityForResult(intent, if (which == 0) PICK_CHAT_IMAGE else PICK_CHAT_DOCUMENT)
+                        } catch (error: Throwable) {
+                            toast("Nuk u hap zgjedhësi i skedarëve: ${error.localizedMessage}")
+                        }
+                    }
+                    .setNegativeButton("ANULO", null)
+                    .show()
             }
         }
 
@@ -1640,14 +2226,19 @@ class MainActivity : Activity() {
             }
         }.apply {
             contentDescription = "Kamera"
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(42))
-            setPadding(dp(5), dp(5), dp(5), dp(5))
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(42))
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Color.argb(35, 120, 120, 120)),
+                GradientDrawable().apply { setColor(Color.TRANSPARENT); cornerRadius = dp(20).toFloat() },
+                null
+            )
             setOnClickListener { openChatCamera(chatId) }
         }
         inputCard.addView(cameraBtn)
 
         val actionBtn = TextView(this).apply {
-            text = "🎤"
+            text = ""
             textSize = 20f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -1655,13 +2246,18 @@ class MainActivity : Activity() {
                 shape = GradientDrawable.OVAL
                 setColor(waTealGreen)
             }
-            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
+            setChatActionIcon(this, android.R.drawable.ic_btn_speak_now)
         }
 
         input.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                actionBtn.setText(if (s.isNullOrBlank()) "🎤" else "➤")
+                setChatActionIcon(
+                    actionBtn,
+                    if (s.isNullOrBlank()) android.R.drawable.ic_btn_speak_now
+                    else android.R.drawable.ic_menu_send
+                )
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
@@ -1715,6 +2311,17 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------
     // 9. REGJISTRIMI I ZËRIT (VOICE MESSAGES) DHE DËRGIMI I FOTOVE
     // ---------------------------------------------------------
+    private fun setChatActionIcon(button: TextView, iconResource: Int) {
+        try {
+            val icon = getDrawable(iconResource)?.mutate()
+            icon?.setTint(Color.WHITE)
+            button.text = ""
+            button.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null)
+        } catch (_: Throwable) {
+            button.text = if (iconResource == android.R.drawable.ic_menu_send) "➤" else "🎤"
+        }
+    }
+
     private fun toggleVoiceRecording(chatId: String, btn: TextView) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingVoiceChatId = chatId
@@ -1737,7 +2344,7 @@ class MainActivity : Activity() {
                     start()
                 }
                 isRecording = true
-                btn.setText("⏹")
+                setChatActionIcon(btn, android.R.drawable.ic_media_pause)
                 toast("Duke regjistruar zërin... Shtyp përsëri për ta dërguar.")
             } catch (e: Throwable) {
                 isRecording = false
@@ -1749,7 +2356,7 @@ class MainActivity : Activity() {
                 mediaRecorder?.release()
                 mediaRecorder = null
                 isRecording = false
-                btn.setText("🎤")
+                setChatActionIcon(btn, android.R.drawable.ic_btn_speak_now)
 
                 val file = recordingFile ?: return
                 val targetChat = recordingChatId ?: return
@@ -1781,6 +2388,36 @@ class MainActivity : Activity() {
             }
         }.addOnFailureListener {
             toast("Gabim ngarkimi i zërit: ${it.message}")
+        }
+    }
+
+    private fun loadChatImageInto(imageView: ImageView, url: String) {
+        try {
+            val reference = storage.getReferenceFromUrl(url)
+            reference.getBytes(8L * 1024L * 1024L)
+                .addOnSuccessListener { bytes ->
+                    if (!imageView.isAttachedToWindow) return@addOnSuccessListener
+                    val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bitmap != null) imageView.setImageBitmap(bitmap)
+                }
+                .addOnFailureListener {
+                    imageView.setImageDrawable(null)
+                    imageView.contentDescription = "Fotoja nuk u ngarkua"
+                }
+        } catch (_: Throwable) {
+            imageView.contentDescription = "Foto e dërguar"
+        }
+    }
+
+    private fun openChatMedia(url: String, mimeType: String) {
+        if (url.isBlank()) return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.parse(url), mimeType)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        } catch (_: Throwable) {
+            toast("Nuk u gjet aplikacion për hapjen e medias.")
         }
     }
 
@@ -1899,25 +2536,74 @@ class MainActivity : Activity() {
 
     private fun uploadChatImage(uri: Uri, chatId: String) {
         val currentUid = auth.currentUser?.uid ?: return
-        val ref = storage.reference.child("chat_images/${UUID.randomUUID()}.jpg")
+        val mimeType = contentResolver.getType(uri) ?: "image/jpeg"
+        if (!mimeType.startsWith("image/") && !mimeType.startsWith("video/")) {
+            toast("Mund të dërgosh vetëm foto ose video.")
+            return
+        }
+        val isVideo = mimeType.startsWith("video/")
+        val extension = when (mimeType.substringAfter("/", "").lowercase(Locale.ROOT)) {
+            "jpeg" -> "jpg"
+            "quicktime" -> "mov"
+            else -> mimeType.substringAfter("/", "jpg").substringBefore(";")
+        }
+        val label = if (isVideo) "🎬 Video" else "🖼️ Foto"
+        val ref = storage.reference.child("chat_media/${UUID.randomUUID()}.$extension")
         ref.putFile(uri).addOnSuccessListener {
             ref.downloadUrl.addOnSuccessListener { downloadUri ->
-                val msgData = hashMapOf(
+                val msgData = hashMapOf<String, Any>(
                     "senderId" to currentUid,
-                    "text" to "🖼️ Foto",
-                    "type" to "image",
+                    "text" to label,
+                    "type" to if (isVideo) "video" else "image",
+                    "mimeType" to mimeType,
                     "mediaUrl" to downloadUri.toString(),
                     "createdAt" to FieldValue.serverTimestamp()
                 )
                 db.collection("chats").document(chatId).collection("messages").add(msgData)
                 db.collection("chats").document(chatId).update(
-                    mapOf("lastMessage" to "🖼️ Foto", "createdAt" to FieldValue.serverTimestamp())
+                    mapOf("lastMessage" to label, "createdAt" to FieldValue.serverTimestamp())
                 )
-                toast("Fotoja u dërgua!")
+                toast(if (isVideo) "Videoja u dërgua!" else "Fotoja u dërgua!")
             }
         }.addOnFailureListener { error ->
-            toast("Gabim gjatë dërgimit të fotos: ${error.message}")
+            toast("Gabim gjatë dërgimit të medias: ${error.localizedMessage}")
         }
+    }
+
+    private fun uploadChatDocument(uri: Uri, chatId: String) {
+        val currentUid = auth.currentUser?.uid ?: return
+        val mimeType = contentResolver.getType(uri) ?: "application/octet-stream"
+        val displayName = try {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        } catch (_: Throwable) { null } ?: "Dokument"
+        val safeName = displayName.substringAfterLast('/').take(120)
+        val ref = storage.reference.child("chat_documents/${UUID.randomUUID()}")
+        toast("Po ngarkohet dokumenti...")
+        ref.putFile(uri)
+            .addOnSuccessListener {
+                ref.downloadUrl.addOnSuccessListener { downloadUri ->
+                    val msgData = hashMapOf<String, Any>(
+                        "senderId" to currentUid,
+                        "text" to "📄 $safeName",
+                        "type" to "document",
+                        "fileName" to safeName,
+                        "mimeType" to mimeType,
+                        "mediaUrl" to downloadUri.toString(),
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                    db.collection("chats").document(chatId).collection("messages").add(msgData)
+                        .addOnSuccessListener {
+                            db.collection("chats").document(chatId).update(
+                                mapOf("lastMessage" to "📄 $safeName", "createdAt" to FieldValue.serverTimestamp())
+                            )
+                            toast("Dokumenti u dërgua.")
+                        }
+                        .addOnFailureListener { error -> toast("Dokumenti u ngarkua, por mesazhi nuk u ruajt: ${error.localizedMessage}") }
+                }
+            }
+            .addOnFailureListener { error -> toast("Dërgimi i dokumentit dështoi: ${error.localizedMessage}") }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -1944,7 +2630,10 @@ class MainActivity : Activity() {
         }
 
         val uri = data?.data ?: return
-        if (requestCode == PICK_PROFILE_IMAGE) {
+        if (requestCode == PICK_STATUS_MEDIA) {
+            uploadStatus(uri)
+            return
+        } else if (requestCode == PICK_PROFILE_IMAGE) {
             val uid = auth.currentUser?.uid ?: return
             val ref = storage.reference.child("profiles/$uid.jpg")
             ref.putFile(uri).addOnSuccessListener {
@@ -1957,6 +2646,9 @@ class MainActivity : Activity() {
         } else if (requestCode == PICK_CHAT_IMAGE) {
             val chatId = pendingUploadChatId ?: return
             uploadChatImage(uri, chatId)
+        } else if (requestCode == PICK_CHAT_DOCUMENT) {
+            val chatId = pendingUploadChatId ?: return
+            uploadChatDocument(uri, chatId)
         }
     }
 
@@ -1998,7 +2690,8 @@ class MainActivity : Activity() {
         layout.addView(changePhotoHint)
 
         val emailTv = TextView(this).apply {
-            text = "Llogaria: ${user?.email ?: "Vizitor"}"
+            val accountLabel = user?.email ?: user?.phoneNumber ?: "Vizitor"
+            text = "Llogaria: $accountLabel"
             textSize = 17f
             setTextColor(primaryText)
             typeface = Typeface.DEFAULT_BOLD
@@ -2022,11 +2715,13 @@ class MainActivity : Activity() {
         layout.addView(phoneStatus)
 
         val linkPhoneButton = Button(this).apply {
-            text = if (user?.phoneNumber.isNullOrBlank()) "LIDH NUMRIN E TELEFONIT" else "PËRDITËSO NUMRIN E TELEFONIT"
+            val hasPhone = !user?.phoneNumber.isNullOrBlank()
+            text = if (hasPhone) "NUMRI U VERIFIKUA" else "LIDH NUMRIN E TELEFONIT"
             isAllCaps = false
+            isEnabled = !hasPhone
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply {
-                setColor(waTealGreen)
+                setColor(if (hasPhone) Color.rgb(110, 125, 135) else waTealGreen)
                 cornerRadius = dp(24).toFloat()
             }
             setOnClickListener { startPhoneLinkFlow() }

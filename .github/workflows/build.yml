@@ -4,7 +4,12 @@ name: Build SHQIPONJA APK
 on:
   workflow_dispatch:
   push:
-    branches: ["main"]
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: shqiponja-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
