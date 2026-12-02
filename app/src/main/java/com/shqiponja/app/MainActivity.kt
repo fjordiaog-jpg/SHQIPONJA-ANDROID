@@ -1806,11 +1806,94 @@ class MainActivity : Activity() {
 
     private fun openChatCamera(chatId: String) {
         pendingUploadChatId = chatId
+
+        // Kontrollo lejen PARA se të niset aplikacioni i kamerës.
+        // Android/Oppo mund ta refuzojë hapjen nëse CAMERA është revokuar.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.CAMERA),
+                2002
+            )
+            return
+        }
+
+        launchChatCamera()
+    }
+
+    private fun launchChatCamera() {
         val cameraIntent = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
-        if (cameraIntent.resolveActivity(packageManager) != null) {
-            startActivityForResult(cameraIntent, TAKE_CHAT_PHOTO)
-        } else {
-            toast("Nuk u gjet aplikacion kamere në telefon.")
+
+        try {
+            if (cameraIntent.resolveActivity(packageManager) != null) {
+                startActivityForResult(cameraIntent, TAKE_CHAT_PHOTO)
+            } else {
+                pendingUploadChatId = null
+                toast("Nuk u gjet aplikacion kamere në telefon.")
+            }
+        } catch (e: SecurityException) {
+            pendingUploadChatId = null
+            android.util.Log.e("SHQIPONJA_CAMERA", "Camera permission was denied", e)
+            toast("Leja e kamerës mungon. Lejo Kamerën te Cilësimet e aplikacionit.")
+        } catch (e: android.content.ActivityNotFoundException) {
+            pendingUploadChatId = null
+            toast("Nuk u gjet aplikacion për të hapur kamerën.")
+        } catch (e: Throwable) {
+            pendingUploadChatId = null
+            android.util.Log.e("SHQIPONJA_CAMERA", "Could not open camera", e)
+            toast("Kamera nuk mund të hapet: ${e.localizedMessage ?: "Gabim i panjohur"}")
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+
+        if (requestCode == 2002) {
+            val cameraGranted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+
+            if (cameraGranted) {
+                launchChatCamera()
+            } else {
+                pendingUploadChatId = null
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                    !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+                ) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Leja e kamerës është çaktivizuar")
+                        .setMessage("Për të bërë fotografi në bisedë, lejo përdorimin e kamerës te Cilësimet e aplikacionit.")
+                        .setPositiveButton("HAP CILËSIMET") { _, _ ->
+                            try {
+                                val settingsIntent = Intent(
+                                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:$packageName")
+                                )
+                                startActivity(settingsIntent)
+                            } catch (e: Throwable) {
+                                toast("Hap manualisht Cilësimet > Aplikacionet > CHAT SHQIPONJA > Lejet.")
+                            }
+                        }
+                        .setNegativeButton("ANULO", null)
+                        .show()
+                } else {
+                    toast("Nuk u dha leja e kamerës. Nuk u bë fotografi.")
+                }
+            }
+        } else if (requestCode == 2001) {
+            // Lejet për thirrjet ZEGO trajtohen veçmas nga kamera e bisedës.
+            val denied = permissions.indices.filter { index ->
+                grantResults.getOrNull(index) != PackageManager.PERMISSION_GRANTED
+            }
+            if (denied.isNotEmpty()) {
+                toast("Disa leje për telefonatat nuk u dhanë. Audio/video mund të mos funksionojë.")
+            }
         }
     }
 
