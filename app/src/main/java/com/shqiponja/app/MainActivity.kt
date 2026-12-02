@@ -1704,6 +1704,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(waChatBg)
+            fitsSystemWindows = true
         }
 
         // SHIRITI I SIPËRM I BISEDËS (EMRI + VIDEO CALL + AUDIO CALL)
@@ -1711,13 +1712,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(waTealDark)
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(10), dp(12), dp(10))
-            elevation = dp(4).toFloat()
+            setPadding(dp(6), dp(5), dp(8), dp(5))
+            elevation = dp(3).toFloat()
         }
 
         val backBtn = TextView(this).apply {
-            text = "←"
-            textSize = 24f
+            text = "‹"
+            textSize = 34f
             setTextColor(Color.WHITE)
             setPadding(dp(8), dp(4), dp(12), dp(4))
             setOnClickListener {
@@ -1737,7 +1738,7 @@ class MainActivity : Activity() {
                 shape = GradientDrawable.OVAL
                 setColor(waTealGreen)
             }
-            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
                 setMargins(0, 0, dp(10), 0)
             }
         }
@@ -1749,7 +1750,7 @@ class MainActivity : Activity() {
 
         val nameTv = TextView(this).apply {
             text = otherUsername
-            textSize = 17f
+            textSize = 16f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
             maxLines = 1
@@ -1757,9 +1758,9 @@ class MainActivity : Activity() {
         }
 
         val onlineTv = TextView(this).apply {
-            text = "online"
-            textSize = 12f
-            setTextColor(Color.argb(210, 255, 255, 255))
+            text = "● online"
+            textSize = 11f
+            setTextColor(Color.rgb(125, 230, 160))
         }
 
         titleCol.addView(nameTv)
@@ -1811,10 +1812,13 @@ class MainActivity : Activity() {
         // ZONA E MESAZHEVE
         val scroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+            isFillViewport = false
+            clipToPadding = false
+            setPadding(0, dp(4), 0, dp(4))
         }
         val messagesContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setPadding(dp(10), dp(10), dp(10), dp(12))
         }
         scroll.addView(messagesContainer)
         root.addView(scroll)
@@ -1875,10 +1879,20 @@ class MainActivity : Activity() {
 
                     val bubble = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
-                        setPadding(dp(14), dp(8), dp(14), dp(8))
+                        setPadding(dp(12), dp(8), dp(12), dp(6))
                         background = GradientDrawable().apply {
                             setColor(if (isMine) waBubbleSent else waBubbleReceived)
-                            cornerRadius = dp(16).toFloat()
+                            cornerRadii = if (isMine) floatArrayOf(
+                                dp(16).toFloat(), dp(16).toFloat(),
+                                dp(5).toFloat(), dp(5).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat()
+                            ) else floatArrayOf(
+                                dp(5).toFloat(), dp(5).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat(),
+                                dp(16).toFloat(), dp(16).toFloat()
+                            )
                         }
                         elevation = dp(1).toFloat()
                     }
@@ -1933,8 +1947,9 @@ class MainActivity : Activity() {
                         else -> {
                             val msgTv = TextView(this).apply {
                                 this.text = if (doc.getBoolean("edited") == true) "$text  (i modifikuar)" else text
-                                textSize = 16f
+                                textSize = 15.5f
                                 setTextColor(primaryText)
+                                setLineSpacing(dp(1).toFloat(), 1.02f)
                             }
                             bubble.addView(msgTv)
                         }
@@ -1942,10 +1957,10 @@ class MainActivity : Activity() {
 
                     val timeTv = TextView(this).apply {
                         this.text = if (isMine) "${formatTime(timeMillis)} ✓✓" else formatTime(timeMillis)
-                        textSize = 11f
+                        textSize = 10.5f
                         setTextColor(secondaryText)
                         gravity = Gravity.END
-                        setPadding(0, dp(2), 0, 0)
+                        setPadding(0, dp(3), 0, 0)
                     }
                     bubble.addView(timeTv)
 
@@ -2017,16 +2032,18 @@ class MainActivity : Activity() {
         val bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(6), dp(8), dp(8))
+            setPadding(dp(7), dp(5), dp(7), dp(6))
+            setBackgroundColor(if (isLightTheme) Color.rgb(244, 241, 236) else Color.rgb(17, 27, 33))
         }
 
         val inputCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(4), dp(12), dp(4))
+            setPadding(dp(12), dp(3), dp(10), dp(3))
             background = GradientDrawable().apply {
                 setColor(if (isLightTheme) Color.WHITE else Color.rgb(42, 57, 66))
-                cornerRadius = dp(26).toFloat()
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(1), if (isLightTheme) Color.rgb(232, 232, 232) else Color.rgb(55, 70, 78))
             }
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
                 setMargins(0, 0, dp(8), 0)
@@ -2034,8 +2051,8 @@ class MainActivity : Activity() {
         }
 
         val input = EditText(this).apply {
-            hint = "Mesazh"
-            textSize = 16f
+            hint = "Shkruaj mesazh"
+            textSize = 15f
             setTextColor(primaryText)
             setHintTextColor(secondaryText)
             setBackgroundColor(Color.TRANSPARENT)
@@ -2120,7 +2137,7 @@ class MainActivity : Activity() {
                 shape = GradientDrawable.OVAL
                 setColor(waTealGreen)
             }
-            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
             setChatActionIcon(this, android.R.drawable.ic_btn_speak_now)
         }
 
