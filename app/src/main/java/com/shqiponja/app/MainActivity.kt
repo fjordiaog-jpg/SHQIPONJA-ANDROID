@@ -1897,30 +1897,38 @@ class MainActivity : Activity() {
                             bubble.addView(playBtn)
                         }
                         "image", "video", "document" -> {
-                            val mediaLabel = TextView(this).apply {
-                                this.text = when (type) {
-                                    "video" -> "🎬 Video e dërguar (Kliko për ta hapur)"
-                                    "document" -> "📄 ${doc.getString("fileName") ?: "Dokument"} (Kliko për ta hapur)"
-                                    else -> "🖼️ Foto e dërguar (Kliko për ta hapur)"
+                            if (type == "image" && mediaUrl.isNotBlank()) {
+                                val photo = ImageView(this).apply {
+                                    contentDescription = "Foto e dërguar"
+                                    scaleType = ImageView.ScaleType.CENTER_CROP
+                                    adjustViewBounds = true
+                                    setBackgroundColor(if (isLightTheme) Color.rgb(225, 225, 225) else Color.rgb(45, 55, 62))
+                                    layoutParams = LinearLayout.LayoutParams(dp(232), dp(210))
+                                    setOnClickListener { openChatMedia(mediaUrl, "image/*") }
                                 }
-                                textSize = 15f
-                                setTextColor(waTealGreen)
-                                typeface = Typeface.DEFAULT_BOLD
-                                setOnClickListener {
-                                    if (mediaUrl.isNotBlank()) {
-                                        val mime = doc.getString("mimeType")
-                                            ?: when (type) { "video" -> "video/*"; "document" -> "*/*"; else -> "image/*" }
-                                        try {
-                                            startActivity(Intent(Intent.ACTION_VIEW).apply {
-                                                setDataAndType(Uri.parse(mediaUrl), mime)
-                                            })
-                                        } catch (_: Throwable) {
-                                            toast("Nuk u gjet aplikacion për hapjen e medias.")
+                                bubble.addView(photo)
+                                loadChatImageInto(photo, mediaUrl)
+                            } else {
+                                val mediaLabel = TextView(this).apply {
+                                    this.text = when (type) {
+                                        "video" -> "▶  Video e dërguar · Prek për ta parë"
+                                        "document" -> "▤  ${doc.getString("fileName") ?: "Dokument"}"
+                                        else -> "Foto"
+                                    }
+                                    textSize = 15f
+                                    setTextColor(if (type == "document") waTealGreen else primaryText)
+                                    typeface = Typeface.DEFAULT_BOLD
+                                    setPadding(dp(4), dp(10), dp(4), dp(10))
+                                    setOnClickListener {
+                                        if (mediaUrl.isNotBlank()) {
+                                            val mime = doc.getString("mimeType")
+                                                ?: when (type) { "video" -> "video/*"; "document" -> "*/*"; else -> "image/*" }
+                                            openChatMedia(mediaUrl, mime)
                                         }
                                     }
                                 }
+                                bubble.addView(mediaLabel)
                             }
-                            bubble.addView(mediaLabel)
                         }
                         else -> {
                             val msgTv = TextView(this).apply {
@@ -2235,6 +2243,36 @@ class MainActivity : Activity() {
             }
         }.addOnFailureListener {
             toast("Gabim ngarkimi i zërit: ${it.message}")
+        }
+    }
+
+    private fun loadChatImageInto(imageView: ImageView, url: String) {
+        try {
+            val reference = storage.getReferenceFromUrl(url)
+            reference.getBytes(8L * 1024L * 1024L)
+                .addOnSuccessListener { bytes ->
+                    if (!imageView.isAttachedToWindow) return@addOnSuccessListener
+                    val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    if (bitmap != null) imageView.setImageBitmap(bitmap)
+                }
+                .addOnFailureListener {
+                    imageView.setImageDrawable(null)
+                    imageView.contentDescription = "Fotoja nuk u ngarkua"
+                }
+        } catch (_: Throwable) {
+            imageView.contentDescription = "Foto e dërguar"
+        }
+    }
+
+    private fun openChatMedia(url: String, mimeType: String) {
+        if (url.isBlank()) return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.parse(url), mimeType)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+        } catch (_: Throwable) {
+            toast("Nuk u gjet aplikacion për hapjen e medias.")
         }
     }
 
