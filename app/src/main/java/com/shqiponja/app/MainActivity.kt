@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private val PICK_PROFILE_IMAGE = 1001
     private val PICK_CHAT_IMAGE = 1002
     private val TAKE_CHAT_PHOTO = 1003
+    private val PICK_STATUS_MEDIA = 1004
 
     private lateinit var auth: FirebaseAuth
     private lateinit var db: FirebaseFirestore
@@ -911,7 +912,7 @@ class MainActivity : Activity() {
                         selectedHomeTab = "users"
                         showHome()
                     }
-                    "updates" -> toast("Publikimi i statusit do të aktivizohet në hapin e statusit.")
+                    "updates" -> chooseStatusMedia()
                     "communities" -> createGroupChat()
                     "calls" -> {
                         selectedHomeTab = "users"
@@ -1016,7 +1017,7 @@ class MainActivity : Activity() {
         myStatusRow.addView(avatar)
         myStatusRow.addView(statusInfo)
         myStatusRow.setOnClickListener {
-            toast("Publikimi i statusit 24-orësh do të lidhet me Firebase Storage.")
+            chooseStatusMedia()
         }
 
         val section = TextView(this).apply {
@@ -1041,6 +1042,134 @@ class MainActivity : Activity() {
         layout.addView(section)
         layout.addView(empty)
         container.addView(layout)
+
+        val currentUid = auth.currentUser?.uid ?: return
+        db.collection("statuses")
+            .whereGreaterThan("expiresAt", Timestamp.now())
+            .get()
+            .addOnSuccessListener { result ->
+                val activeStatuses = result.documents
+                    .filter { it.getString("userId") != currentUid }
+                    .sortedByDescending { getSafeTimestampMillis(it, "createdAt") }
+                if (activeStatuses.isEmpty()) return@addOnSuccessListener
+                layout.removeView(empty)
+                activeStatuses.forEach { status ->
+                    val username = status.getString("username")
+                        ?: status.getString("phoneNumber")?.takeLast(4)?.let { "Përdorues • $it" }
+                        ?: "Kontakt"
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(10), 0, dp(10))
+                    }
+                    val statusAvatar = TextView(this).apply {
+                        text = username.take(1).uppercase()
+                        textSize = 18f
+                        gravity = Gravity.CENTER
+                        setTextColor(Color.WHITE)
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(waTealGreen)
+                            setStroke(dp(2), waLightGreen)
+                        }
+                        layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                            setMargins(0, 0, dp(12), 0)
+                        }
+                    }
+                    val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    details.addView(TextView(this).apply {
+                        text = username
+                        textSize = 15f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(primaryText)
+                    })
+                    details.addView(TextView(this).apply {
+                        text = if (status.getString("type") == "video") "Video • Status 24-orësh" else "Foto • Status 24-orësh"
+                        textSize = 12f
+                        setTextColor(secondaryText)
+                    })
+                    row.addView(statusAvatar)
+                    row.addView(details)
+                    row.setOnClickListener {
+                        val mediaUrl = status.getString("mediaUrl")
+                        if (mediaUrl.isNullOrBlank()) {
+                            toast("Skedari i statusit nuk është i disponueshëm.")
+                        } else {
+                            try {
+                                val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(mediaUrl)).apply {
+                                    setDataAndType(Uri.parse(mediaUrl), status.getString("mimeType") ?: "*/*")
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                startActivity(viewIntent)
+                            } catch (_: Throwable) {
+                                toast("Nuk u gjet aplikacion për të hapur këtë status.")
+                            }
+                        }
+                    }
+                    layout.addView(row)
+                }
+            }
+            .addOnFailureListener { error ->
+                toast("Statuset nuk u ngarkuan: ${error.localizedMessage}")
+            }
+    }
+
+    private fun chooseStatusMedia() {
+        try {
+            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "*/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+                addCategory(Intent.CATEGORY_OPENABLE)
+            }
+            startActivityForResult(Intent.createChooser(intent, "Zgjidh foto ose video për status"), PICK_STATUS_MEDIA)
+        } catch (error: Throwable) {
+            toast("Nuk u hap galeria: ${error.localizedMessage}")
+        }
+    }
+
+    private fun uploadStatus(uri: Uri) {
+        val user = auth.currentUser ?: return
+        val mimeType = contentResolver.getType(uri) ?: "image/jpeg"
+        if (!mimeType.startsWith("image/") && !mimeType.startsWith("video/")) {
+            toast("Statusi duhet të jetë foto ose video.")
+            return
+        }
+        val statusId = UUID.randomUUID().toString()
+        val ref = storage.reference.child("statuses/${user.uid}/$statusId")
+        toast("Po ngarkohet statusi...")
+        ref.putFile(uri)
+            .addOnSuccessListener {
+                ref.downloadUrl.addOnSuccessListener { downloadUri ->
+                    db.collection("users").document(user.uid).get()
+                        .addOnSuccessListener { profile ->
+                            val username = profile.getString("username")
+                                ?: user.email?.substringBefore("@")
+                                ?: "Përdorues"
+                            val statusData = hashMapOf<String, Any>(
+                                "userId" to user.uid,
+                                "username" to username,
+                                "phoneNumber" to (user.phoneNumber ?: ""),
+                                "mediaUrl" to downloadUri.toString(),
+                                "type" to if (mimeType.startsWith("video/")) "video" else "image",
+                                "mimeType" to mimeType,
+                                "createdAt" to FieldValue.serverTimestamp(),
+                                "expiresAt" to Timestamp(Date(System.currentTimeMillis() + 24L * 60L * 60L * 1000L))
+                            )
+                            db.collection("statuses").add(statusData)
+                                .addOnSuccessListener {
+                                    toast("Statusi u publikua për 24 orë.")
+                                    selectedHomeTab = "updates"
+                                    showHome()
+                                }
+                                .addOnFailureListener { error ->
+                                    toast("Skedari u ngarkua, por statusi nuk u ruajt: ${error.localizedMessage}")
+                                }
+                        }
+                }
+            }
+            .addOnFailureListener { error ->
+                toast("Ngarkimi i statusit dështoi: ${error.localizedMessage}")
+            }
     }
 
     private fun showCommunitiesPage(container: FrameLayout) {
@@ -2241,7 +2370,10 @@ class MainActivity : Activity() {
         }
 
         val uri = data?.data ?: return
-        if (requestCode == PICK_PROFILE_IMAGE) {
+        if (requestCode == PICK_STATUS_MEDIA) {
+            uploadStatus(uri)
+            return
+        } else if (requestCode == PICK_PROFILE_IMAGE) {
             val uid = auth.currentUser?.uid ?: return
             val ref = storage.reference.child("profiles/$uid.jpg")
             ref.putFile(uri).addOnSuccessListener {
