@@ -432,8 +432,15 @@ class MainActivity : Activity() {
         button.textSize = 18f
         button.setTextColor(Color.WHITE)
         button.gravity = Gravity.CENTER
+        button.contentDescription = if (video) "Telefonatë video" else "Telefonatë audio"
+        button.minWidth = dp(42)
+        button.minHeight = dp(42)
         button.setPadding(dp(8), dp(6), dp(8), dp(6))
-        button.setBackgroundColor(Color.TRANSPARENT)
+        button.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(Color.argb(34, 255, 255, 255))
+            setStroke(dp(1), Color.argb(45, 255, 255, 255))
+        }
         return button
     }
 
@@ -753,10 +760,16 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(waLightGreen)
+                setColor(waTealGreen)
             }
             elevation = dp(6).toFloat()
-            layoutParams = FrameLayout.LayoutParams(dp(58), dp(58)).apply {
+            contentDescription = when (selectedHomeTab) {
+                "updates" -> "Shto status"
+                "communities" -> "Krijo komunitet"
+                "calls" -> "Nis telefonatë"
+                else -> "Nis bisedë të re"
+            }
+            layoutParams = FrameLayout.LayoutParams(dp(56), dp(56)).apply {
                 gravity = Gravity.BOTTOM or Gravity.END
                 setMargins(0, 0, dp(20), dp(22))
             }
@@ -1345,8 +1358,17 @@ class MainActivity : Activity() {
         val messageSearchBtn = TextView(this).apply {
             text = "⌕"
             textSize = 25f
+            gravity = Gravity.CENTER
+            contentDescription = "Kërko në bisedë"
             setTextColor(Color.WHITE)
-            setPadding(dp(8), 0, dp(8), 0)
+            setPadding(dp(7), 0, dp(7), 0)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(28, 255, 255, 255))
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+                setMargins(dp(3), 0, dp(3), 0)
+            }
             setOnClickListener {
                 val searchInput = EditText(this@MainActivity).apply { hint = "Kërko në këtë bisedë" }
                 AlertDialog.Builder(this@MainActivity)
@@ -1599,7 +1621,14 @@ class MainActivity : Activity() {
         val attachBtn = TextView(this).apply {
             text = "📎"
             textSize = 20f
-            setPadding(dp(8), dp(6), dp(6), dp(6))
+            gravity = Gravity.CENTER
+            contentDescription = "Bashkëngjit foto"
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+            }
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(42))
             setOnClickListener {
                 pendingUploadChatId = chatId
                 val intent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
@@ -1640,8 +1669,12 @@ class MainActivity : Activity() {
             }
         }.apply {
             contentDescription = "Kamera"
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(42))
+            layoutParams = LinearLayout.LayoutParams(dp(38), dp(42))
             setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+            }
             setOnClickListener { openChatCamera(chatId) }
         }
         inputCard.addView(cameraBtn)
@@ -1655,7 +1688,11 @@ class MainActivity : Activity() {
                 shape = GradientDrawable.OVAL
                 setColor(waTealGreen)
             }
-            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                setMargins(dp(2), 0, 0, 0)
+            }
+            elevation = dp(3).toFloat()
+            contentDescription = "Dërgo mesazh ose regjistro zë"
         }
 
         input.addTextChangedListener(object : android.text.TextWatcher {
