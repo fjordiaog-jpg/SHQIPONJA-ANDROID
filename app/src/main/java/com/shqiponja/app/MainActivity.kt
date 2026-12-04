@@ -2204,7 +2204,7 @@ class MainActivity : Activity() {
                 )
                 db.collection("chats").document(chatId).collection("messages").add(msgData)
                 db.collection("chats").document(chatId).update(
-                    mapOf("lastMessage" to "🖼️ Foto", "createdAt" to FieldValue.serverTimestamp())
+                    mapOf("lastMessage" to "🖼️ Foto", "createdAt" to FieldValue.serverTimestamp(), "lastMessageAt" to FieldValue.serverTimestamp())
                 )
                 toast("Fotoja u dërgua!")
             }
