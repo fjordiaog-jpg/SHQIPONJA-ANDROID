@@ -101,6 +101,7 @@ class MainActivity : Activity() {
     private var zegoInitialized = false
     private var zegoInitializing = false
     private var selectedHomeTab = "chats"
+    private var chatSearchQuery = ""
     private var isChatRoomOpen = false
 
     private var mediaRecorder: MediaRecorder? = null
@@ -692,7 +693,27 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             setPadding(dp(10), 0, dp(10), 0)
             setOnClickListener {
-                toast("Kërkimi i bisedave do të shtohet në hapin tjetër.")
+                val searchInput = EditText(this@MainActivity).apply {
+                    hint = "Emër ose mesazh"
+                    setSingleLine(true)
+                    setText(chatSearchQuery)
+                    setSelection(text.length)
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Kërko bisedat")
+                    .setView(searchInput)
+                    .setPositiveButton("KËRKO") { _, _ ->
+                        chatSearchQuery = searchInput.text.toString().trim()
+                        selectedHomeTab = "chats"
+                        showHome()
+                    }
+                    .setNeutralButton("PASTRO") { _, _ ->
+                        chatSearchQuery = ""
+                        selectedHomeTab = "chats"
+                        showHome()
+                    }
+                    .setNegativeButton("ANULO", null)
+                    .show()
             }
         }
 
@@ -1272,10 +1293,26 @@ class MainActivity : Activity() {
                 val sortedDocs = snapshots.documents.sortedByDescending { doc ->
                     getSafeTimestampMillis(doc, "createdAt")
                 }
+                val visibleDocs = sortedDocs.filter { doc ->
+                    if (chatSearchQuery.isBlank()) return@filter true
+                    val participants = doc.get("participants") as? List<*> ?: emptyList<Any>()
+                    val otherUid = participants.firstOrNull { it != currentUid }?.toString() ?: currentUid
+                    val title = doc.getString("otherName_$currentUid")
+                        ?: doc.getString("title")
+                        ?: "Bisedë"
+                    val last = doc.getString("lastMessage") ?: ""
+                    title.contains(chatSearchQuery, ignoreCase = true) ||
+                        last.contains(chatSearchQuery, ignoreCase = true) ||
+                        otherUid.contains(chatSearchQuery, ignoreCase = true)
+                }
 
-                if (sortedDocs.isEmpty()) {
+                if (visibleDocs.isEmpty()) {
                     val emptyTv = TextView(this).apply {
-                        text = "Nuk ke ende biseda.\nShtyp ikonën e gjelbër poshtë për të nisur një bisedë."
+                        text = if (chatSearchQuery.isBlank()) {
+                            "Nuk ke ende biseda.\\nShtyp ikonën + poshtë për të nisur një bisedë."
+                        } else {
+                            "Nuk u gjet asnjë bisedë për \"$chatSearchQuery\".\\nProvo një emër ose fjalë tjetër."
+                        }
                         textSize = 15f
                         setTextColor(secondaryText)
                         gravity = Gravity.CENTER
@@ -1284,8 +1321,7 @@ class MainActivity : Activity() {
                     listLayout.addView(emptyTv)
                     return@addSnapshotListener
                 }
-
-                for (doc in sortedDocs) {
+                for (doc in visibleDocs) {
                     val participants = doc.get("participants") as? List<*> ?: emptyList<Any>()
                     val otherUid = participants.firstOrNull { it != currentUid }?.toString() ?: currentUid
                     val chatTitle = doc.getString("otherName_$currentUid")
