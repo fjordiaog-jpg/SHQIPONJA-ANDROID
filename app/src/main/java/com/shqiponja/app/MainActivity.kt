@@ -203,8 +203,10 @@ class MainActivity : Activity() {
             window.decorView.post {
                 try {
                     showSavedCrashIfAny()
+                    // Kërko lejet bazë automatikisht pas shfaqjes së ekranit.
+                    requestStartupPermissions()
                 } catch (e: Throwable) {
-                    android.util.Log.e("SHQIPONJA_STARTUP", "Crash dialog error", e)
+                    android.util.Log.e("SHQIPONJA_STARTUP", "Startup permission request error", e)
                 }
             }
         } catch (e: Throwable) {
@@ -398,6 +400,26 @@ class MainActivity : Activity() {
             toast("Gabim ZEGO: ${e.message}")
         } finally {
             zegoInitializing = false
+        }
+    }
+
+    /**
+     * Kërkon lejet bazë në hapjen e aplikacionit.
+     * Android kërkon miratim të përdoruesit; aplikacioni nuk mund t'i japë vetë.
+     */
+    private fun requestStartupPermissions() {
+        val permissions = mutableListOf(
+            Manifest.permission.CAMERA,
+            Manifest.permission.RECORD_AUDIO
+        )
+        if (Build.VERSION.SDK_INT >= 33) {
+            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val missing = permissions.filter {
+            checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            requestPermissions(missing.toTypedArray(), 2003)
         }
     }
 
@@ -1937,7 +1959,14 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
 
-        if (requestCode == 2002) {
+        if (requestCode == 2003) {
+            val denied = permissions.indices.filter { index ->
+                grantResults.getOrNull(index) != PackageManager.PERMISSION_GRANTED
+            }
+            if (denied.isNotEmpty()) {
+                toast("Disa leje nuk u dhanë. Mund t'i aktivizosh më vonë te Cilësimet ose kur përdor funksionin përkatës.")
+            }
+        } else if (requestCode == 2002) {
             val cameraGranted = grantResults.isNotEmpty() &&
                 grantResults[0] == PackageManager.PERMISSION_GRANTED
 
