@@ -1817,7 +1817,8 @@ class MainActivity : Activity() {
                     start()
                 }
                 isRecording = true
-                btn.contentDescription = "Ndalo regjistrimin dhe dërgo zërin"\n                btn.invalidate()
+                btn.contentDescription = "Ndalo regjistrimin dhe dërgo zërin"
+                btn.invalidate()
                 toast("Duke regjistruar zërin... Shtyp përsëri për ta dërguar.")
             } catch (e: Throwable) {
                 isRecording = false
@@ -1829,14 +1830,16 @@ class MainActivity : Activity() {
                 mediaRecorder?.release()
                 mediaRecorder = null
                 isRecording = false
-                btn.contentDescription = "Regjistro mesazh zanor"\n                btn.invalidate()
+                btn.contentDescription = "Regjistro mesazh zanor"
+                btn.invalidate()
 
                 val file = recordingFile ?: return
                 val targetChat = recordingChatId ?: return
                 uploadVoiceFile(targetChat, file)
             } catch (e: Throwable) {
                 isRecording = false
-                btn.setText("🎤")
+                btn.contentDescription = "Regjistro mesazh zanor"
+                btn.invalidate()
                 toast("Gabim ndalimi: ${e.message}")
             }
         }
