@@ -429,22 +429,23 @@ class MainActivity : Activity() {
             listOf(ZegoUIKitUser(toZegoUserId(otherUserId), otherUsername))
         )
         // Ikona dhe madhësia ndjekin pamjen e thjeshtë të WhatsApp-it.
-        button.text = if (video) "▣" else "☎"
-        button.textSize = if (video) 22f else 21f
+        // Ikona tekstuale me paraqitje monokrome (shmang emoji me ngjyra në Android/Oppo).
+        button.text = if (video) "▣" else "☎︎"
+        button.textSize = if (video) 21f else 23f
         button.setTextColor(Color.WHITE)
-        button.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        button.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         button.gravity = Gravity.CENTER
         button.contentDescription = if (video) "Nis videotelefonatë" else "Nis telefonatë zanore"
-        button.minWidth = dp(42)
-        button.minHeight = dp(42)
+        button.minWidth = dp(44)
+        button.minHeight = dp(44)
         button.setPadding(0, 0, 0, 0)
         button.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(Color.argb(24, 255, 255, 255))
-            setStroke(dp(1), Color.argb(38, 255, 255, 255))
+            setColor(Color.argb(30, 255, 255, 255))
+            setStroke(dp(1), Color.argb(48, 255, 255, 255))
         }
-        button.layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-            setMargins(dp(2), 0, dp(2), 0)
+        button.layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply {
+            setMargins(dp(3), 0, dp(3), 0)
         }
         button.elevation = dp(1).toFloat()
         return button
@@ -1362,7 +1363,7 @@ class MainActivity : Activity() {
         topBar.addView(titleCol)
 
         val messageSearchBtn = TextView(this).apply {
-            text = "⌕"
+            text = "⌕︎"
             textSize = 25f
             gravity = Gravity.CENTER
             contentDescription = "Kërko në bisedë"
@@ -1687,12 +1688,37 @@ class MainActivity : Activity() {
         }
         inputCard.addView(cameraBtn)
 
-        val actionBtn = TextView(this).apply {
-            text = "🎤"
-            textSize = 20f
-            setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT
-            gravity = Gravity.CENTER
+        // Buton mikrofoni/dërgimi i vizatuar me Canvas: pa emoji të kuqe ose ikona të gabuara.
+        val actionBtn = object : View(this) {
+            private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                style = Paint.Style.STROKE
+                strokeWidth = dp(2.2).toFloat()
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                val cx = width / 2f
+                val cy = height / 2f
+                if (input.text.isNullOrBlank()) {
+                    val mic = RectF(cx - dp(5), cy - dp(11), cx + dp(5), cy + dp(5))
+                    canvas.drawRoundRect(mic, dp(5).toFloat(), dp(5).toFloat(), iconPaint)
+                    canvas.drawArc(RectF(cx - dp(10), cy - dp(7), cx + dp(10), cy + dp(12)), 0f, 180f, false, iconPaint)
+                    canvas.drawLine(cx, cy + dp(12).toFloat(), cx, cy + dp(16).toFloat(), iconPaint)
+                    canvas.drawLine(cx - dp(6).toFloat(), cy + dp(16).toFloat(), cx + dp(6).toFloat(), cy + dp(16).toFloat(), iconPaint)
+                } else {
+                    val arrow = Path().apply {
+                        moveTo(cx - dp(10).toFloat(), cy)
+                        lineTo(cx + dp(9).toFloat(), cy)
+                        moveTo(cx + dp(2).toFloat(), cy - dp(7).toFloat())
+                        lineTo(cx + dp(9).toFloat(), cy)
+                        lineTo(cx + dp(2).toFloat(), cy + dp(7).toFloat())
+                    }
+                    canvas.drawPath(arrow, iconPaint)
+                }
+            }
+        }.apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(waTealGreen)
@@ -1707,8 +1733,8 @@ class MainActivity : Activity() {
         input.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                actionBtn.setText(if (s.isNullOrBlank()) "🎤" else "➤")
                 actionBtn.contentDescription = if (s.isNullOrBlank()) "Regjistro mesazh zanor" else "Dërgo mesazhin"
+                actionBtn.invalidate()
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
