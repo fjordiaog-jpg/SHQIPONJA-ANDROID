@@ -105,7 +105,7 @@ class MainActivity : Activity() {
     private var recordingFile: File? = null
     private var recordingChatId: String? = null
     private var pendingVoiceChatId: String? = null
-    private var activeVoiceButton: TextView? = null
+    private var activeVoiceButton: View? = null
     private var isRecording = false
 
     private var mediaPlayer: MediaPlayer? = null
@@ -1700,7 +1700,7 @@ class MainActivity : Activity() {
             private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE
                 style = Paint.Style.STROKE
-                strokeWidth = dp(2.2).toFloat()
+                strokeWidth = dp(2).toFloat()
                 strokeCap = Paint.Cap.ROUND
                 strokeJoin = Paint.Join.ROUND
             }
@@ -1795,7 +1795,7 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------
     // 9. REGJISTRIMI I ZËRIT (VOICE MESSAGES) DHE DËRGIMI I FOTOVE
     // ---------------------------------------------------------
-    private fun toggleVoiceRecording(chatId: String, btn: TextView) {
+    private fun toggleVoiceRecording(chatId: String, btn: View) {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingVoiceChatId = chatId
             activeVoiceButton = btn
@@ -1817,7 +1817,7 @@ class MainActivity : Activity() {
                     start()
                 }
                 isRecording = true
-                btn.setText("⏹")
+                btn.contentDescription = "Ndalo regjistrimin dhe dërgo zërin"\n                btn.invalidate()
                 toast("Duke regjistruar zërin... Shtyp përsëri për ta dërguar.")
             } catch (e: Throwable) {
                 isRecording = false
@@ -1829,7 +1829,7 @@ class MainActivity : Activity() {
                 mediaRecorder?.release()
                 mediaRecorder = null
                 isRecording = false
-                btn.setText("🎤")
+                btn.contentDescription = "Regjistro mesazh zanor"\n                btn.invalidate()
 
                 val file = recordingFile ?: return
                 val targetChat = recordingChatId ?: return
