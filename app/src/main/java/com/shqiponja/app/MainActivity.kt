@@ -1328,7 +1328,7 @@ class MainActivity : Activity() {
                         ?: doc.getString("title")
                         ?: "Bisedë"
                     val lastMessage = doc.getString("lastMessage") ?: "Kliko për të shkruar..."
-                    val timeMillis = getSafeTimestampMillis(doc, "createdAt")
+                    val timeMillis = doc.getTimestamp("lastMessageAt")?.toDate()?.time ?: getSafeTimestampMillis(doc, "createdAt")
 
                     val row = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
@@ -1486,7 +1486,8 @@ class MainActivity : Activity() {
             "participants" to listOf(currentUid, otherUid),
             "otherName_$currentUid" to otherName,
             "otherName_$otherUid" to myName,
-            "createdAt" to FieldValue.serverTimestamp()
+            "createdAt" to FieldValue.serverTimestamp(),
+            "lastMessageAt" to FieldValue.serverTimestamp()
         )
 
         db.collection("chats").document(chatId)
