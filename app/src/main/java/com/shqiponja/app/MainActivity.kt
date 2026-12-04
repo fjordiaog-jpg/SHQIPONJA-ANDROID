@@ -63,34 +63,36 @@ class MainActivity : Activity() {
         get() = getSharedPreferences("shqiponja_settings", MODE_PRIVATE)
             .getString("theme", "light") == "light"
 
+    // Identitet premium i SHQIPONJA-s: smerald, e zezë dhe ar.
     private val waTealDark: Int
-        get() = if (isLightTheme) Color.rgb(7, 94, 84) else Color.rgb(31, 44, 52)
+        get() = if (isLightTheme) Color.rgb(8, 49, 31) else Color.rgb(5, 20, 13)
 
     private val waTealGreen: Int
-        get() = if (isLightTheme) Color.rgb(18, 140, 126) else Color.rgb(0, 168, 132)
+        get() = if (isLightTheme) Color.rgb(10, 112, 62) else Color.rgb(20, 153, 83)
 
-    private val waLightGreen = Color.rgb(37, 211, 102)
+    private val waLightGreen = Color.rgb(38, 190, 105)
+    private val royalGold = Color.rgb(218, 174, 75)
 
     private val waChatBg: Int
-        get() = if (isLightTheme) Color.rgb(236, 229, 221) else Color.rgb(11, 20, 26)
+        get() = if (isLightTheme) Color.rgb(239, 245, 239) else Color.rgb(7, 17, 12)
 
     private val waBubbleSent: Int
-        get() = if (isLightTheme) Color.rgb(220, 248, 198) else Color.rgb(0, 92, 75)
+        get() = if (isLightTheme) Color.rgb(215, 243, 222) else Color.rgb(15, 76, 44)
 
     private val waBubbleReceived: Int
-        get() = if (isLightTheme) Color.WHITE else Color.rgb(32, 44, 51)
+        get() = if (isLightTheme) Color.WHITE else Color.rgb(24, 39, 29)
 
     private val pageBackground: Int
-        get() = if (isLightTheme) Color.WHITE else Color.rgb(17, 27, 33)
+        get() = if (isLightTheme) Color.rgb(247, 250, 247) else Color.rgb(9, 18, 12)
 
     private val cardBackground: Int
-        get() = if (isLightTheme) Color.rgb(245, 247, 249) else Color.rgb(32, 44, 51)
+        get() = if (isLightTheme) Color.WHITE else Color.rgb(19, 33, 24)
 
     private val primaryText: Int
-        get() = if (isLightTheme) Color.rgb(28, 30, 33) else Color.rgb(233, 237, 239)
+        get() = if (isLightTheme) Color.rgb(20, 34, 25) else Color.rgb(237, 245, 238)
 
     private val secondaryText: Int
-        get() = if (isLightTheme) Color.rgb(102, 119, 129) else Color.rgb(134, 150, 160)
+        get() = if (isLightTheme) Color.rgb(91, 112, 97) else Color.rgb(151, 171, 156)
 
     private val zegoResourceId = "shqiponja_call"
 
@@ -511,8 +513,8 @@ class MainActivity : Activity() {
         val title = TextView(this).apply {
             text = "Chat Shqiponja"
             textSize = 28f
-            setTextColor(waTealGreen)
-            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(royalGold)
+            typeface = Typeface.create("serif", Typeface.BOLD)
             gravity = Gravity.CENTER
         }
         content.addView(title)
@@ -667,8 +669,13 @@ class MainActivity : Activity() {
         // me identitetin e veçantë të SHQIPONJA-s.
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(waTealDark)
-            elevation = dp(3).toFloat()
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(5, 24, 15), Color.rgb(10, 91, 49), Color.rgb(5, 24, 15))
+            ).apply {
+                cornerRadius = 0f
+            }
+            elevation = dp(5).toFloat()
         }
 
         val topRow = LinearLayout(this).apply {
@@ -678,11 +685,11 @@ class MainActivity : Activity() {
         }
 
         val appTitle = TextView(this).apply {
-            text = "SHQIPONJA"
-            textSize = 21f
+            text = "CHAT SHQIPONJA"
+            textSize = 20f
             setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.04f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            letterSpacing = 0.09f
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
 
@@ -785,7 +792,7 @@ class MainActivity : Activity() {
 
             val indicator = View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(-1, dp(3))
-                setBackgroundColor(if (isSelected) Color.WHITE else Color.TRANSPARENT)
+                setBackgroundColor(if (isSelected) royalGold else Color.TRANSPARENT)
             }
 
             tabContainer.addView(tv)
