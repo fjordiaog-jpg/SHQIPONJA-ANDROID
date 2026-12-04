@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private val PICK_PROFILE_IMAGE = 1001
     private val PICK_CHAT_IMAGE = 1002
     private val TAKE_CHAT_PHOTO = 1003
+    private val PICK_STATUS_MEDIA = 1004
 
     private lateinit var auth: FirebaseAuth
     private lateinit var db: FirebaseFirestore
@@ -95,6 +96,7 @@ class MainActivity : Activity() {
 
     private var messagesListener: ListenerRegistration? = null
     private var chatsListener: ListenerRegistration? = null
+    private var statusesListener: ListenerRegistration? = null
 
     private var zegoInitialized = false
     private var zegoInitializing = false
@@ -323,6 +325,7 @@ class MainActivity : Activity() {
         super.onDestroy()
         messagesListener?.remove()
         chatsListener?.remove()
+        statusesListener?.remove()
         try {
             mediaPlayer?.release()
             mediaRecorder?.release()
@@ -815,7 +818,7 @@ class MainActivity : Activity() {
                         selectedHomeTab = "users"
                         showHome()
                     }
-                    "updates" -> toast("Publikimi i statusit do të aktivizohet në hapin e statusit.")
+                    "updates" -> chooseStatusMedia()
                     "communities" -> toast("Krijimi i komuniteteve do të shtohet në hapin e grupeve.")
                     "calls" -> {
                         selectedHomeTab = "users"
@@ -859,12 +862,16 @@ class MainActivity : Activity() {
 
     private fun showUpdatesPage(container: FrameLayout) {
         container.removeAllViews()
+        statusesListener?.remove()
 
+        val scroll = ScrollView(this)
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(18), dp(16), dp(90))
             setBackgroundColor(pageBackground)
         }
+        scroll.addView(layout)
+        container.addView(scroll)
 
         val heading = TextView(this).apply {
             text = "Përditësimet"
@@ -873,20 +880,22 @@ class MainActivity : Activity() {
             setTextColor(primaryText)
             setPadding(0, 0, 0, dp(5))
         }
-
         val subtitle = TextView(this).apply {
-            text = "Ndaj momente me kontaktet e tua"
+            text = "Fotografi dhe video që zhduken pas 24 orësh"
             textSize = 13f
             setTextColor(secondaryText)
             setPadding(0, 0, 0, dp(18))
         }
+        layout.addView(heading)
+        layout.addView(subtitle)
 
         val myStatusRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(8), 0, dp(16))
+            isClickable = true
+            setOnClickListener { chooseStatusMedia() }
         }
-
         val avatar = TextView(this).apply {
             text = "＋"
             textSize = 27f
@@ -900,28 +909,21 @@ class MainActivity : Activity() {
                 setMargins(0, 0, dp(14), 0)
             }
         }
-
-        val statusInfo = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        val myStatusTitle = TextView(this).apply {
+        val statusInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        statusInfo.addView(TextView(this).apply {
             text = "Statusi im"
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(primaryText)
-        }
-        val myStatusSubtitle = TextView(this).apply {
-            text = "Shto një përditësim"
+        })
+        statusInfo.addView(TextView(this).apply {
+            text = "Shto foto ose video"
             textSize = 13f
             setTextColor(secondaryText)
-        }
-        statusInfo.addView(myStatusTitle)
-        statusInfo.addView(myStatusSubtitle)
+        })
         myStatusRow.addView(avatar)
         myStatusRow.addView(statusInfo)
-        myStatusRow.setOnClickListener {
-            toast("Publikimi i statusit 24-orësh do të lidhet me Firebase Storage.")
-        }
+        layout.addView(myStatusRow)
 
         val section = TextView(this).apply {
             text = "PËRDITËSIMET E KONTAKTEVE"
@@ -930,21 +932,163 @@ class MainActivity : Activity() {
             setTextColor(waTealGreen)
             setPadding(0, dp(12), 0, dp(10))
         }
+        layout.addView(section)
+
+        val statusList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        layout.addView(statusList)
 
         val empty = TextView(this).apply {
-            text = "Nuk ka ende përditësime të reja.\nKur kontaktet të publikojnë status, do të shfaqen këtu."
+            text = "Nuk ka ende përditësime të reja. Publiko një status ose prit që kontaktet të ndajnë një të tillë."
             textSize = 14f
             setTextColor(secondaryText)
             gravity = Gravity.CENTER
-            setPadding(dp(20), dp(35), dp(20), dp(35))
+            setPadding(dp(20), dp(28), dp(20), dp(28))
         }
+        statusList.addView(empty)
 
-        layout.addView(heading)
-        layout.addView(subtitle)
-        layout.addView(myStatusRow)
-        layout.addView(section)
-        layout.addView(empty)
-        container.addView(layout)
+        statusesListener = db.collection("statuses").addSnapshotListener { snapshots, error ->
+            if (error != null) {
+                toast("Nuk u ngarkuan statuset: ${error.localizedMessage}")
+                return@addSnapshotListener
+            }
+            statusList.removeAllViews()
+            val now = System.currentTimeMillis()
+            val active = snapshots?.documents.orEmpty().filter { doc ->
+                val expiry = doc.getTimestamp("expiresAt")?.toDate()?.time ?: 0L
+                expiry > now && !doc.getString("mediaUrl").isNullOrBlank()
+            }.sortedByDescending { doc ->
+                doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+            }
+
+            if (active.isEmpty()) {
+                statusList.addView(empty)
+                return@addSnapshotListener
+            }
+
+            for (doc in active) {
+                val ownerUid = doc.getString("uid") ?: continue
+                val ownerName = doc.getString("username") ?: "Përdorues"
+                val mediaUrl = doc.getString("mediaUrl") ?: continue
+                val mediaType = doc.getString("mediaType") ?: "image"
+                val created = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(4), dp(10), dp(4), dp(10))
+                    setOnClickListener {
+                        try {
+                            val mime = if (mediaType == "video") "video/*" else "image/*"
+                            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(Uri.parse(mediaUrl), mime)
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(viewIntent)
+                        } catch (_: Throwable) {
+                            toast("Nuk u gjet aplikacion për hapjen e këtij statusi.")
+                        }
+                    }
+                }
+                val ring = TextView(this).apply {
+                    text = ownerName.take(1).uppercase()
+                    textSize = 19f
+                    gravity = Gravity.CENTER
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.WHITE)
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(waTealDark)
+                        setStroke(dp(3), waTealGreen)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(dp(52), dp(52)).apply {
+                        setMargins(0, 0, dp(14), 0)
+                    }
+                }
+                val info = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                }
+                info.addView(TextView(this).apply {
+                    text = if (ownerUid == auth.currentUser?.uid) "Statusi im" else ownerName
+                    textSize = 15f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(primaryText)
+                })
+                info.addView(TextView(this).apply {
+                    text = (if (mediaType == "video") "Video" else "Foto") +
+                        if (created > 0L) " · ${formatTime(created)}" else ""
+                    textSize = 13f
+                    setTextColor(secondaryText)
+                })
+                row.addView(ring)
+                row.addView(info)
+                statusList.addView(row)
+                statusList.addView(View(this).apply {
+                    setBackgroundColor(Color.argb(28, 128, 128, 128))
+                    layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply {
+                        setMargins(dp(66), 0, 0, 0)
+                    }
+                })
+            }
+        }
+    }
+
+    private fun chooseStatusMedia() {
+        val pick = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+            addCategory(Intent.CATEGORY_OPENABLE)
+        }
+        try {
+            startActivityForResult(Intent.createChooser(pick, "Zgjidh foto ose video për status"), PICK_STATUS_MEDIA)
+        } catch (_: Throwable) {
+            toast("Nuk u hap galeria.")
+        }
+    }
+
+    private fun uploadStatusMedia(uri: Uri) {
+        val user = auth.currentUser ?: run {
+            toast("Duhet të hysh në llogari për të publikuar status.")
+            return
+        }
+        val mime = contentResolver.getType(uri) ?: ""
+        val isVideo = mime.startsWith("video/")
+        if (!isVideo && !mime.startsWith("image/")) {
+            toast("Zgjidh një fotografi ose video.")
+            return
+        }
+        val extension = if (isVideo) "mp4" else "jpg"
+        val storageRef = storage.reference.child("statuses/${user.uid}/${UUID.randomUUID()}.$extension")
+        toast("Po ngarkohet statusi...")
+        storageRef.putFile(uri).addOnSuccessListener {
+            storageRef.downloadUrl.addOnSuccessListener { downloadUri ->
+                val now = System.currentTimeMillis()
+                val username = user.displayName
+                    ?: user.email?.substringBefore("@")
+                    ?: user.phoneNumber
+                    ?: "Përdorues"
+                val status = hashMapOf<String, Any>(
+                    "uid" to user.uid,
+                    "username" to username,
+                    "mediaUrl" to downloadUri.toString(),
+                    "mediaType" to if (isVideo) "video" else "image",
+                    "createdAt" to Timestamp(Date(now)),
+                    "expiresAt" to Timestamp(Date(now + TimeUnit.HOURS.toMillis(24)))
+                )
+                db.collection("statuses").add(status)
+                    .addOnSuccessListener {
+                        toast("Statusi u publikua dhe do të skadojë pas 24 orësh.")
+                        if (selectedHomeTab == "updates") showHome()
+                    }
+                    .addOnFailureListener { e ->
+                        toast("Media u ngarkua, por statusi nuk u ruajt: ${e.localizedMessage}")
+                    }
+            }.addOnFailureListener { e ->
+                toast("Nuk u mor lidhja e statusit: ${e.localizedMessage}")
+            }
+        }.addOnFailureListener { e ->
+            toast("Ngarkimi i statusit dështoi: ${e.localizedMessage}")
+        }
     }
 
     private fun showCommunitiesPage(container: FrameLayout) {
@@ -2069,6 +2213,8 @@ class MainActivity : Activity() {
         } else if (requestCode == PICK_CHAT_IMAGE) {
             val chatId = pendingUploadChatId ?: return
             uploadChatImage(uri, chatId)
+        } else if (requestCode == PICK_STATUS_MEDIA) {
+            uploadStatusMedia(uri)
         }
     }
 
