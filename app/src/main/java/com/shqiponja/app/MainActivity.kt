@@ -428,19 +428,25 @@ class MainActivity : Activity() {
         button.setInvitees(
             listOf(ZegoUIKitUser(toZegoUserId(otherUserId), otherUsername))
         )
-        button.text = if (video) "📹" else "📞"
-        button.textSize = 18f
+        // Ikona dhe madhësia ndjekin pamjen e thjeshtë të WhatsApp-it.
+        button.text = if (video) "▣" else "☎"
+        button.textSize = if (video) 22f else 21f
         button.setTextColor(Color.WHITE)
+        button.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         button.gravity = Gravity.CENTER
-        button.contentDescription = if (video) "Telefonatë video" else "Telefonatë audio"
+        button.contentDescription = if (video) "Nis videotelefonatë" else "Nis telefonatë zanore"
         button.minWidth = dp(42)
         button.minHeight = dp(42)
-        button.setPadding(dp(8), dp(6), dp(8), dp(6))
+        button.setPadding(0, 0, 0, 0)
         button.background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
-            setColor(Color.argb(34, 255, 255, 255))
-            setStroke(dp(1), Color.argb(45, 255, 255, 255))
+            setColor(Color.argb(24, 255, 255, 255))
+            setStroke(dp(1), Color.argb(38, 255, 255, 255))
         }
+        button.layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            setMargins(dp(2), 0, dp(2), 0)
+        }
+        button.elevation = dp(1).toFloat()
         return button
     }
 
@@ -1619,11 +1625,13 @@ class MainActivity : Activity() {
         }
 
         val attachBtn = TextView(this).apply {
-            text = "📎"
-            textSize = 20f
+            text = "＋"
+            textSize = 27f
+            setTextColor(secondaryText)
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             gravity = Gravity.CENTER
             contentDescription = "Bashkëngjit foto"
-            setPadding(dp(5), dp(5), dp(5), dp(5))
+            setPadding(dp(3), dp(3), dp(3), dp(3))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.TRANSPARENT)
@@ -1683,6 +1691,7 @@ class MainActivity : Activity() {
             text = "🎤"
             textSize = 20f
             setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
@@ -1699,6 +1708,7 @@ class MainActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 actionBtn.setText(if (s.isNullOrBlank()) "🎤" else "➤")
+                actionBtn.contentDescription = if (s.isNullOrBlank()) "Regjistro mesazh zanor" else "Dërgo mesazhin"
             }
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
