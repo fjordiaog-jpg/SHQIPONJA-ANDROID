@@ -1708,18 +1708,29 @@ class MainActivity : Activity() {
                             bubble.addView(playBtn)
                         }
                         "image" -> {
-                            val imgLabel = TextView(this).apply {
-                                this.text = "🖼️ Foto e dërguar (Kliko për ta hapur)"
-                                textSize = 15f
-                                setTextColor(waTealGreen)
-                                typeface = Typeface.DEFAULT_BOLD
+                            val photoView = ImageView(this).apply {
+                                contentDescription = "Foto e dërguar"
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                background = GradientDrawable().apply {
+                                    cornerRadius = dp(10).toFloat()
+                                    setColor(cardBackground)
+                                }
+                                layoutParams = LinearLayout.LayoutParams(dp(230), dp(190))
                                 setOnClickListener {
                                     if (mediaUrl.isNotBlank()) {
                                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(mediaUrl)))
                                     }
                                 }
                             }
-                            bubble.addView(imgLabel)
+                            if (mediaUrl.isNotBlank()) {
+                                com.bumptech.glide.Glide.with(this@MainActivity)
+                                    .load(mediaUrl)
+                                    .centerCrop()
+                                    .placeholder(android.R.drawable.ic_menu_gallery)
+                                    .error(android.R.drawable.ic_menu_report_image)
+                                    .into(photoView)
+                            }
+                            bubble.addView(photoView)
                         }
                         else -> {
                             val msgTv = TextView(this).apply {
