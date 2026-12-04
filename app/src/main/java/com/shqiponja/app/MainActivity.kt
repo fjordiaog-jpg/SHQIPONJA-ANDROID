@@ -428,13 +428,20 @@ class MainActivity : Activity() {
         button.setInvitees(
             listOf(ZegoUIKitUser(toZegoUserId(otherUserId), otherUsername))
         )
-        // Ikona dhe madhësia ndjekin pamjen e thjeshtë të WhatsApp-it.
-        // Ikona tekstuale me paraqitje monokrome (shmang emoji me ngjyra në Android/Oppo).
-        button.text = if (video) "▣" else "☎︎"
-        button.textSize = if (video) 21f else 23f
-        button.setTextColor(Color.WHITE)
-        button.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        // Ikona vektoriale e sistemit: pa emoji dhe pa ngjyrë të kuqe në Android/Oppo.
+        button.text = ""
+        button.setCompoundDrawablesWithIntrinsicBounds(
+            if (video) android.R.drawable.ic_menu_camera else android.R.drawable.sym_action_call,
+            0, 0, 0
+        )
+        button.compoundDrawables.firstOrNull()?.let { icon ->
+            icon.setTint(Color.WHITE)
+            val iconSize = dp(22)
+            icon.setBounds(0, 0, iconSize, iconSize)
+            button.setCompoundDrawables(icon, null, null, null)
+        }
         button.gravity = Gravity.CENTER
+        button.setTextColor(Color.WHITE)
         button.contentDescription = if (video) "Nis videotelefonatë" else "Nis telefonatë zanore"
         button.minWidth = dp(44)
         button.minHeight = dp(44)
