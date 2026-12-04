@@ -975,10 +975,10 @@ class MainActivity : Activity() {
             statusList.removeAllViews()
             val now = System.currentTimeMillis()
             val active = snapshots?.documents.orEmpty().filter { doc ->
-                val expiry = doc.getTimestamp("expiresAt")?.toDate()?.time ?: 0L
+                val expiry = getSafeTimestampMillis(doc, "expiresAt")
                 expiry > now && !doc.getString("mediaUrl").isNullOrBlank()
             }.sortedByDescending { doc ->
-                doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+                getSafeTimestampMillis(doc, "createdAt")
             }
 
             if (active.isEmpty()) {
@@ -991,7 +991,7 @@ class MainActivity : Activity() {
                 val ownerName = doc.getString("username") ?: "Përdorues"
                 val mediaUrl = doc.getString("mediaUrl") ?: continue
                 val mediaType = doc.getString("mediaType") ?: "image"
-                val created = doc.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+                val created = getSafeTimestampMillis(doc, "createdAt")
 
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
