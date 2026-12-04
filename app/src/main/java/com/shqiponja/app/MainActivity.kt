@@ -1291,7 +1291,7 @@ class MainActivity : Activity() {
                 listLayout.removeAllViews()
 
                 val sortedDocs = snapshots.documents.sortedByDescending { doc ->
-                    getSafeTimestampMillis(doc, "createdAt")
+                    (doc.getTimestamp("lastMessageAt")?.toDate()?.time ?: getSafeTimestampMillis(doc, "createdAt"))
                 }
                 val visibleDocs = sortedDocs.filter { doc ->
                     if (chatSearchQuery.isBlank()) return@filter true
@@ -1989,7 +1989,8 @@ class MainActivity : Activity() {
         db.collection("chats").document(chatId).update(
             mapOf(
                 "lastMessage" to text,
-                "createdAt" to FieldValue.serverTimestamp()
+                "createdAt" to FieldValue.serverTimestamp(),
+                "lastMessageAt" to FieldValue.serverTimestamp()
             )
         )
     }
@@ -2061,7 +2062,7 @@ class MainActivity : Activity() {
                 )
                 db.collection("chats").document(chatId).collection("messages").add(msgData)
                 db.collection("chats").document(chatId).update(
-                    mapOf("lastMessage" to "🎤 Mesazh zanor", "createdAt" to FieldValue.serverTimestamp())
+                    mapOf("lastMessage" to "🎤 Mesazh zanor", "createdAt" to FieldValue.serverTimestamp(), "lastMessageAt" to FieldValue.serverTimestamp())
                 )
             }
         }.addOnFailureListener {
